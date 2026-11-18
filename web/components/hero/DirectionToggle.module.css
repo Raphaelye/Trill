@@ -1,0 +1,78 @@
+/* Sizes are in --k (1px at the 1440 × 1024 reference). */
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: calc(14.5 * var(--k));
+}
+
+.label {
+  color: var(--ts-black);
+  font-size: calc(20 * var(--k));
+  line-height: calc(27 * var(--k));
+}
+
+.track {
+  --pad-y: calc(4 * var(--k));
+  --pad-x: calc(3 * var(--k));
+  --long: calc(94 * var(--k));
+  --short: calc(88 * var(--k));
+  position: relative;
+  display: flex;
+  padding: var(--pad-y) var(--pad-x);
+  border-radius: 999px;
+  background: var(--ts-white);
+}
+
+/* A full-size cyan layer clipped to the active option. Animating clip-path keeps the pill radius exact. */
+.indicator {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--ts-cyan);
+  clip-path: inset(var(--pad-y) calc(var(--short) + var(--pad-x)) var(--pad-y) var(--pad-x) round calc(21 * var(--k)));
+  /* Damped spring (stiffness 180, damping 20, ζ ≈ 0.75): ~3% overshoot, which stays inside
+     the 3px track padding so the indicator never pokes out of the white pill. */
+  transition: clip-path 550ms
+    linear(0, 0.03, 0.106, 0.209, 0.323, 0.439, 0.549, 0.649, 0.737, 0.811, 0.872, 0.92, 0.958, 0.985, 1.005, 1.017, 1.025, 1.029, 1.03, 1.029, 1.026, 1.023, 1.02, 1.016, 1.013, 1.01, 1.008, 1.005, 1);
+}
+
+.track[data-active="short"] .indicator {
+  clip-path: inset(var(--pad-y) var(--pad-x) var(--pad-y) calc(var(--long) + var(--pad-x)) round calc(21 * var(--k)));
+}
+
+.option {
+  position: relative;
+  height: calc(42 * var(--k));
+  border-radius: 999px;
+  color: var(--ts-ink);
+  font-size: calc(19 * var(--k));
+  line-height: calc(42 * var(--k));
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.option[data-option="long"] {
+  width: var(--long);
+}
+
+.option[data-option="short"] {
+  width: var(--short);
+}
+
+.option:focus-visible {
+  outline: calc(2 * var(--k)) solid var(--ts-focus);
+  outline-offset: calc(2 * var(--k));
+}
+
+@media (hover: hover) {
+  .option[aria-pressed="false"]:hover {
+    color: #2b6f84;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .indicator {
+    transition: none;
+  }
+}

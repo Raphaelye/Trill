@@ -1,0 +1,55 @@
+/*
+ * Same --k / --kv units as the hero (see components/hero/Hero.module.css): 1px at 1440 wide.
+ * The left edge lines up with the hero headline.
+ */
+.section {
+  --k: min(1px, calc(100vw / 1440));
+  --kv: min(var(--k), calc(100svh / 1024));
+  outline: none; /* focus target only; never interactive */
+}
+
+.placeholder {
+  min-height: 100svh;
+}
+
+.inner {
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: calc(120 * var(--kv)) calc(56 * var(--k)) calc(120 * var(--kv)) calc(115.5 * var(--k));
+}
+
+.title {
+  font-size: calc(96 * var(--k));
+  line-height: 1;
+  font-weight: 600;
+  color: var(--ts-black);
+}
+
+.note {
+  margin-top: calc(24 * var(--k));
+  font-size: calc(20.75 * var(--k));
+  font-weight: 450;
+  line-height: calc(27 * var(--k));
+  color: var(--ts-grey-headline);
+}
+
+@media (max-width: 1023px) {
+  /* Clear the fixed pill header (10px inset + 58px bar) when jumping to a section. */
+  .section {
+    scroll-margin-top: 68px;
+  }
+
+  .inner {
+    padding: clamp(48px, 10vw, 80px) 16px;
+  }
+
+  .title {
+    font-size: clamp(40px, 11vw, 72px);
+  }
+
+  .note {
+    margin-top: 16px;
+    font-size: clamp(17px, 2.6vw, 20px);
+    line-height: 1.38;
+  }
+}
