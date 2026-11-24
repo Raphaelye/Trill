@@ -1,27 +1,61 @@
-# Trill landing
+# Trill web
 
-Next.js (App Router) + TypeScript strict. The hero matches the Figma reference
-(`../assets/TradesnapUI.png`) at 1440 × 1024 and stacks below 1024px.
+The Trill web app: the marketing site, sign-in, and (as stubs) the signed-in product from
+`../PRD Trill.md`. Next.js 16 (App Router, Cache Components) + TypeScript strict + CSS modules.
+There is no backend yet: auth, MetaApi, the queue and the database are PRD milestones 2–5.
 
 ```bash
 npm install
 npm run dev          # http://localhost:3000
-npm run typecheck && npm run lint
+npm run typecheck    # run these one at a time on a low-memory machine
+npm run lint
 npm run build
 ```
 
-## Sections and paths
+## Layout
 
-The landing is one scrolling page (`components/landing/Landing.tsx`): the hero, then the sections
-How It Works, Features, Pricing and Terms & Privacy. Below 1024px the nav links are hidden and
-visitors scroll, so there is no menu button.
+```
+app/
+  layout.tsx            fonts, title template ("Pricing · Trill"), global CSS
+  globals.css           reset and the --trill-* design tokens
+  (marketing)/          site header + footer: the landing, /terms, /privacy
+  (auth)/               /login, /signup, /forgot-password inside AuthShell
+  (app)/                the signed-in screens (stubs, noindex): /dashboard, /accounts,
+                        /accounts/connect, /accounts/[accountId], /signals/new,
+                        /signals/[signalId], /history, /settings
+components/
+  brand/                BrandMark: the logo mark, paired with the live-text wordmark
+  ui/                   shared controls: Button, TextField, Checkbox, PasswordField
+  marketing/            hero, hero-phone, how-it-works, features, pricing, landing, site-nav, legal
+  auth/                 AuthShell, AuthForm, GlassCandles
+  app-shell/            AppShell, the screen list (screens.ts) and the placeholder
+lib/
+  brand.ts              product name, page titles, the mark's file
+  routes.ts             every path, plus accountHref / signalHref / authHref
+  domain/               PRD types: direction (Long/Short), plans, accounts and risk settings,
+                        signals, executions, skip reasons (§8 catalogue)
+```
 
-Each section also has a path, and all five paths render the same page:
+Rules of thumb:
+
+- Write "Trill" as `BRAND_NAME` and paths as `ROUTES.*`, never as literals.
+- Product facts (plan limits, skip reasons, risk defaults) live in `lib/domain/`. Marketing copy about
+  them lives next to the component that shows it (e.g. `marketing/pricing/pricingConfig.ts`).
+- Direction is Long / Short everywhere. Only broker order types keep MetaTrader's names (buy limit, sell stop).
+- Colours come from the tokens in `app/globals.css`.
+
+## Landing sections and paths
+
+The landing is one scrolling page (`components/marketing/landing/Landing.tsx`): the hero, then
+How It Works, Features and Pricing. The footer comes from `app/(marketing)/layout.tsx`. Below
+1024px the nav links are hidden and visitors scroll, so there is no menu button.
+
+Each section also has a path, and all four paths render the same page:
 
 | Path | File |
 | --- | --- |
-| `/` | `app/page.tsx` |
-| `/how-it-works`, `/features`, `/pricing`, `/terms` | `app/<id>/page.tsx`, opened scrolled to that section |
+| `/` | `app/(marketing)/page.tsx` |
+| `/how-it-works`, `/features`, `/pricing` | `app/(marketing)/<id>/page.tsx`, opened scrolled to that section |
 
 - **Nav click** (`SectionLink`): smooth-scrolls to the section and pushes its path, with no page load,
   so the hero keeps running. Ctrl/Cmd-click opens the path in a new tab as usual.
@@ -29,11 +63,41 @@ Each section also has a path, and all five paths render the same page:
   hero never flashes first.
 - **Back/forward**: the browser restores each entry's scroll position. Other paths return a real 404.
 
-The section list lives in `components/landing/sections.ts`. To add a section, add an entry there and an
-`app/<id>/page.tsx` like the others. Sections show a full-screen placeholder until you pass content to
-`<Section>` as children in `Landing.tsx`.
+The section list lives in `components/marketing/landing/sections.ts`. To add a section, add an entry
+there, its component to `SECTION_COMPONENTS` in `Landing.tsx`, and an `app/(marketing)/<id>/page.tsx`
+like the others. How It Works is built in `components/marketing/how-it-works/`; its scroll story has a
+static fallback for reduced motion or disabled scripting, and the stop-loss slider recalculates the
+sample account sizes.
 
-The header is `components/site-nav/SiteNav.tsx`, rendered once in `app/layout.tsx`.
+The header is `components/marketing/site-nav/SiteNav.tsx`, rendered by the marketing layout.
+Standalone icons use Hugeicons via `@hugeicons/react` and `@hugeicons/core-free-icons`.
+
+## Terms and Privacy
+
+`/terms` and `/privacy` render `components/marketing/legal/LegalPage.tsx` with the text in
+`terms.content.tsx` and `privacy.content.tsx`. Both are **drafts** written from PRD §12–13 and say so on
+the page; highlighted `[brackets]` mark what a lawyer must complete. Pass `draft={false}` once reviewed.
+
+## Sign-in pages
+
+`app/(auth)/layout.tsx` wraps every auth page in `AuthShell`: the glass-candle scene on the silver
+gradient, with the form card on the right. Below 1024px only the form shows. It is a layout, so moving between
+log in and sign up doesn't restart the scene.
+
+- `GlassCandles` is pure HTML/CSS. Each candle is frosted glass (`backdrop-filter`) over a Long position
+  box; the coloured zones behind are what the glass blurs. Geometry and the sample XAUUSD levels are
+  at the top of `GlassCandles.tsx`. Reduced motion shows a still frame.
+- `AuthForm` is a real form with native validation, but submitting only shows "This is a preview":
+  replace its `onSubmit` with a server action when auth is built.
+- `?plan=pro` (from the pricing cards) is read inside `<Suspense>`, as Cache Components requires, and
+  carried across the log in / sign up switch.
+
+## The app screens
+
+`components/app-shell/screens.ts` lists each signed-in screen with its PRD section and what it will hold.
+Each `app/(app)/**/page.tsx` renders that placeholder until the screen is designed. With Cache
+Components, anything that reads a dynamic param (`[accountId]`, `[signalId]`) or `usePathname` under one
+must sit inside `<Suspense>`; see `AppShell.tsx`.
 
 ## Animated hero phone
 
@@ -42,10 +106,10 @@ idle → upload → parse → review → accounts → execute → success → re
 
 | File | What it holds |
 | --- | --- |
-| `components/hero-phone/heroPhone.data.ts` | **Single source of truth**: copy, prices, accounts, chart geometry, layout, waypoints, every timing |
-| `components/hero-phone/heroPhone.timeline.ts` | `buildTimeline(refs, data)`: one function and one label per scene |
-| `components/hero-phone/heroPhone.driver.ts` | Playback around the timeline: float, pointer tilt, pause off-screen or in a hidden tab, rebuild on resize, Long/Short replays |
-| `components/hero-phone/HeroPhone.tsx` and siblings | The phone UI as real HTML/CSS/SVG (`PhoneScreen`, `ChartCard`, `MetricPill`, `DigitRoller`, `AccountCard`, `ExecuteButton`, `Cursor`, `Keycap`, `Stopwatch`) |
+| `components/marketing/hero-phone/heroPhone.data.ts` | **Single source of truth**: copy, prices, accounts, chart geometry, layout, waypoints, every timing |
+| `components/marketing/hero-phone/heroPhone.timeline.ts` | `buildTimeline(refs, data)`: one function and one label per scene |
+| `components/marketing/hero-phone/heroPhone.driver.ts` | Playback around the timeline: float, pointer tilt, pause off-screen or in a hidden tab, rebuild on resize, Long/Short replays |
+| `components/marketing/hero-phone/HeroPhone.tsx` and siblings | The phone UI as real HTML/CSS/SVG (`PhoneScreen`, `ChartCard`, `MetricPill`, `DigitRoller`, `AccountCard`, `ExecuteButton`, `Cursor`, `Keycap`, `Stopwatch`) |
 
 How it loads:
 

@@ -1,0 +1,65 @@
+.panel {
+  position: fixed;
+  z-index: 1000;
+  left: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 10px;
+  width: min(440px, calc(100vw - 32px));
+  padding: 12px;
+  border-radius: 14px;
+  background: rgb(11 26 32 / 0.92);
+  color: #fff;
+  font: 500 12px/1.3 var(--trill-font);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.time {
+  margin-left: auto;
+  opacity: 0.85;
+}
+
+.label {
+  opacity: 0.7;
+  margin-right: 4px;
+}
+
+.range {
+  width: 100%;
+  accent-color: #22b8e0;
+}
+
+.btn,
+.chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.12);
+  color: inherit;
+  font: inherit;
+}
+
+.btn {
+  background: #22b8e0;
+  color: #0b1a20;
+  font-weight: 600;
+}
+
+.chip[aria-pressed="true"] {
+  background: #22b8e0;
+  color: #0b1a20;
+}
+
+.btn:focus-visible,
+.chip:focus-visible,
+.range:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

@@ -1,0 +1,52 @@
+/* Pill buttons: one fill, fully round, the brand's control shape. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 0 24px;
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 3px;
+}
+
+.primary {
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+}
+
+.primary:hover {
+  background: var(--trill-cyan-hover);
+}
+
+.secondary {
+  background: var(--trill-field);
+  color: var(--trill-ink);
+}
+
+.secondary:hover {
+  background: var(--trill-field-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .button:active {
+    transform: none;
+  }
+}

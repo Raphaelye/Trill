@@ -1,0 +1,862 @@
+/*
+ * Hero phone. Every size is a design pixel from the Figma reference, written as
+ * calc(N * var(--u)). --u is 1px when the phone is 424px wide (its size at 1440 × 1024).
+ *
+ * The defaults below are the static frame: the end of the Accounts scene, which is
+ * the reference screenshot. Elements that only appear in other scenes start hidden.
+ * GSAP owns transform, opacity, visibility, clip-path and filter once motion loads.
+ */
+
+.root {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 424 / 884.5;
+  container-type: inline-size;
+  user-select: none;
+  -webkit-user-select: none;
+  pointer-events: none;
+  color: #000;
+  font-family: var(--trill-font);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.stage {
+  --u: calc(100cqw / 424);
+  position: absolute;
+  inset: 0;
+  perspective: calc(1800 * var(--u));
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+.hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- */
+/* Device                                                           */
+/* ---------------------------------------------------------------- */
+
+.shadow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(-24 * var(--u));
+  width: calc(340 * var(--u));
+  height: calc(50 * var(--u));
+  margin-left: calc(-170 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0));
+}
+
+.frame {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(68 * var(--u));
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 6%, rgb(0 0 0 / 0) 94%, rgb(255 255 255 / 0.08)),
+    linear-gradient(90deg, #7d7d7d 0%, #545454 1.1%, #474747 50%, #636363 98.8%, #7c7c7c 100%);
+  box-shadow:
+    inset 0 0 0 calc(0.75 * var(--u)) rgb(255 255 255 / 0.2),
+    0 calc(30 * var(--u)) calc(60 * var(--u)) calc(-22 * var(--u)) rgb(0 0 0 / 0.38),
+    0 calc(3 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 0.16);
+}
+
+.bezel {
+  position: absolute;
+  inset: calc(4.5 * var(--u));
+  border-radius: calc(63.5 * var(--u));
+  background: #0d0d0d;
+  box-shadow: inset 0 0 0 calc(1 * var(--u)) #262626;
+}
+
+.sideButton {
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  height: calc(var(--h) * var(--u));
+  width: calc(3.5 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: linear-gradient(90deg, #262626, #6a6a6a 50%, #2e2e2e);
+}
+
+.sideLeft {
+  left: calc(-2.6 * var(--u));
+}
+
+.sideRight {
+  right: calc(-2.6 * var(--u));
+}
+
+.screen,
+.overlay {
+  position: absolute;
+  left: calc(13.5 * var(--u));
+  top: calc(11.5 * var(--u));
+  width: calc(397 * var(--u));
+  height: calc(861 * var(--u));
+}
+
+.screen {
+  border-radius: calc(55 * var(--u));
+  background: #e5e5e5;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.overlay {
+  overflow: visible;
+}
+
+.island {
+  position: absolute;
+  z-index: 10;
+  left: 50%;
+  top: calc(12 * var(--u));
+  width: calc(112 * var(--u));
+  height: calc(33 * var(--u));
+  margin-left: calc(-56 * var(--u));
+  border-radius: calc(16.5 * var(--u));
+  background: #0c0c0c;
+}
+
+.island::after {
+  content: "";
+  position: absolute;
+  right: calc(9.5 * var(--u));
+  top: 50%;
+  width: calc(12 * var(--u));
+  height: calc(12 * var(--u));
+  margin-top: calc(-6 * var(--u));
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 35%, #3b4160, #141623 55%, #060608);
+}
+
+.abs {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+}
+
+/* ---------------------------------------------------------------- */
+/* Header                                                           */
+/* ---------------------------------------------------------------- */
+
+/* Mark + live-text wordmark, vertically centred on the stopwatch (y = 89.5). */
+.logo {
+  position: absolute;
+  left: calc(24 * var(--u));
+  top: calc(72.5 * var(--u));
+  height: calc(34 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(8 * var(--u));
+  user-select: none;
+}
+
+.logoMark {
+  height: 100%;
+  width: auto;
+}
+
+.logoName {
+  font-size: calc(32 * var(--u));
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #091018; /* ink of the logo mark */
+}
+
+.stopwatch {
+  position: absolute;
+  right: calc(18 * var(--u));
+  top: calc(75.5 * var(--u));
+  height: calc(28 * var(--u));
+  padding: 0 calc(10 * var(--u)) 0 calc(8 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  border-radius: calc(14 * var(--u));
+  background: #fff;
+  color: var(--trill-ink);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.stopwatchTint {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--trill-cyan);
+}
+
+.stopwatchIcon {
+  position: relative;
+  width: calc(14 * var(--u));
+  height: calc(14 * var(--u));
+}
+
+.stopwatchText {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* ---------------------------------------------------------------- */
+/* Digit rollers                                                    */
+/* ---------------------------------------------------------------- */
+
+.roller {
+  display: inline-flex;
+  align-items: flex-start;
+  height: 1.25em;
+  line-height: 1.25em;
+  overflow: hidden;
+  vertical-align: top;
+}
+
+.rollerChar {
+  display: block;
+  height: 1.25em;
+}
+
+.rollerCol {
+  display: block;
+  height: 1.25em;
+}
+
+.strip {
+  display: flex;
+  flex-direction: column;
+}
+
+.strip > span {
+  display: block;
+  height: 1.25em;
+  text-align: center;
+}
+
+/* ---------------------------------------------------------------- */
+/* Upload zone                                                      */
+/* ---------------------------------------------------------------- */
+
+.zone {
+  position: absolute;
+  left: calc(24 * var(--u));
+  top: calc(136 * var(--u));
+  width: calc(349 * var(--u));
+  height: calc(424 * var(--u));
+}
+
+.zoneInner {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(22 * var(--u));
+  background: rgb(255 255 255 / 0.42);
+}
+
+.zoneDashed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: #a3abb0;
+}
+
+.zoneSolid {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 calc(1.75 * var(--u)) var(--trill-cyan);
+}
+
+.zoneHint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(16 * var(--u));
+}
+
+.zoneIconWrap {
+  position: relative;
+  width: calc(66 * var(--u));
+  height: calc(66 * var(--u));
+}
+
+.zoneIcon {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  color: var(--trill-cyan);
+}
+
+.zoneIcon svg {
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+}
+
+.zonePulse {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 calc(2 * var(--u)) rgb(34 184 224 / 0.55);
+}
+
+.zoneText {
+  color: #3c464b;
+  font-size: calc(16 * var(--u));
+  font-weight: 500;
+}
+
+/* ---------------------------------------------------------------- */
+/* Chart card                                                       */
+/* ---------------------------------------------------------------- */
+
+.cardPose {
+  position: absolute;
+  left: calc(25.5 * var(--u));
+  top: calc(138.5 * var(--u));
+  width: calc(162.5 * var(--u));
+  height: calc(280.73 * var(--u));
+  transform-origin: 0 0;
+}
+
+.cardSquash {
+  position: absolute;
+  inset: 0;
+}
+
+.cardShadow {
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 calc(14 * var(--u)) calc(30 * var(--u)) rgb(0 0 0 / 0.35);
+}
+
+.cardFace {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #161922;
+}
+
+.chartImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.chartImg[data-active="false"],
+.chartTags[data-active="false"] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.chartSvg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tagText {
+  font-family: var(--trill-font);
+  font-weight: 500;
+}
+
+.markerDot {
+  fill: #fff;
+  stroke: var(--trill-cyan);
+  stroke-width: 7;
+}
+
+.markerRing {
+  fill: none;
+  stroke: var(--trill-cyan);
+  stroke-width: 5;
+}
+
+.cardFlash {
+  position: absolute;
+  inset: 0;
+  background: rgb(120 220 245 / 0.55);
+}
+
+.bracket {
+  position: absolute;
+  width: calc(16 * var(--u));
+  height: calc(16 * var(--u));
+  border: calc(2.5 * var(--u)) solid var(--trill-cyan);
+}
+
+.bracketTL {
+  left: calc(-6 * var(--u));
+  top: calc(-6 * var(--u));
+  border-right: 0;
+  border-bottom: 0;
+  border-top-left-radius: calc(6 * var(--u));
+}
+
+.bracketTR {
+  right: calc(-6 * var(--u));
+  top: calc(-6 * var(--u));
+  border-left: 0;
+  border-bottom: 0;
+  border-top-right-radius: calc(6 * var(--u));
+}
+
+.bracketBL {
+  left: calc(-6 * var(--u));
+  bottom: calc(-6 * var(--u));
+  border-right: 0;
+  border-top: 0;
+  border-bottom-left-radius: calc(6 * var(--u));
+}
+
+.bracketBR {
+  right: calc(-6 * var(--u));
+  bottom: calc(-6 * var(--u));
+  border-left: 0;
+  border-top: 0;
+  border-bottom-right-radius: calc(6 * var(--u));
+}
+
+/* The flying copy of the chart lives in the unclipped overlay, sized at the upload pose. */
+.flyer {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+}
+
+.flyerShadow {
+  position: absolute;
+  inset: 0;
+  box-shadow: 0 calc(26 * var(--u)) calc(50 * var(--u)) rgb(0 0 0 / 0.4);
+}
+
+/* ---------------------------------------------------------------- */
+/* Metrics                                                          */
+/* ---------------------------------------------------------------- */
+
+.sectionLabel {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  white-space: nowrap;
+  color: #000;
+}
+
+.metricsLabel {
+  font-size: calc(17 * var(--u));
+  line-height: calc(22 * var(--u));
+  font-weight: 600;
+}
+
+.accountsLabel {
+  font-size: calc(17.75 * var(--u));
+  line-height: calc(22 * var(--u));
+  font-weight: 500;
+}
+
+.pillFlight {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(141.5 * var(--u));
+  height: calc(44 * var(--u));
+}
+
+.pillShadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  box-shadow: 0 calc(7 * var(--u)) calc(16 * var(--u)) rgb(11 26 32 / 0.14);
+}
+
+.pillRipple {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  box-shadow: 0 0 0 calc(2 * var(--u)) var(--trill-cyan);
+}
+
+.pill {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  padding-left: calc(13.5 * var(--u));
+  border-radius: 999px;
+  background: #fff;
+  color: #000;
+  font-size: calc(16.75 * var(--u));
+  white-space: nowrap;
+}
+
+.textLine {
+  display: block;
+  height: 1.25em;
+  line-height: 1.25em;
+}
+
+.pillDot {
+  position: absolute;
+  right: calc(15 * var(--u));
+  top: 50%;
+  width: calc(6 * var(--u));
+  height: calc(6 * var(--u));
+  margin-top: calc(-3 * var(--u));
+  border-radius: 50%;
+}
+
+.dotLoss {
+  background: #e0434c;
+}
+
+.dotProfit {
+  background: #1c9e57;
+}
+
+.pillPencil {
+  position: absolute;
+  right: calc(10.5 * var(--u));
+  top: 50%;
+  width: calc(15 * var(--u));
+  height: calc(15 * var(--u));
+  margin-top: calc(-7.5 * var(--u));
+  color: var(--trill-ink);
+}
+
+.pillBadge {
+  position: absolute;
+  right: calc(-3 * var(--u));
+  top: calc(-5 * var(--u));
+  display: grid;
+  place-items: center;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border-radius: 50%;
+  background: var(--trill-cyan);
+  color: #fff;
+  box-shadow: 0 0 0 calc(2 * var(--u)) #e5e5e5;
+}
+
+.pillBadge svg {
+  width: calc(11 * var(--u));
+  height: calc(11 * var(--u));
+}
+
+/* ---------------------------------------------------------------- */
+/* Accounts                                                         */
+/* ---------------------------------------------------------------- */
+
+.acctFlight {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(152 * var(--u));
+  height: calc(108 * var(--u));
+}
+
+.acctDim[data-dim="true"] {
+  opacity: 0.6;
+}
+
+.acct {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(20 * var(--u));
+  background: #fff;
+}
+
+.acctRing {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(20 * var(--u));
+  box-shadow:
+    0 0 0 calc(2 * var(--u)) var(--trill-cyan),
+    0 calc(8 * var(--u)) calc(22 * var(--u)) rgb(34 184 224 / 0.28);
+}
+
+.acctName {
+  position: absolute;
+  left: calc(17.5 * var(--u));
+  top: calc(17.6 * var(--u));
+  color: #1d2a2f;
+  font-size: calc(12.75 * var(--u));
+  line-height: calc(16 * var(--u));
+  white-space: nowrap;
+}
+
+.acctLots {
+  position: absolute;
+  left: calc(17 * var(--u));
+  top: calc(37.06 * var(--u));
+  display: flex;
+  align-items: center;
+  font-size: calc(22.5 * var(--u));
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.acctMeta,
+.acctFilled {
+  position: absolute;
+  left: calc(17.5 * var(--u));
+  top: calc(77.5 * var(--u));
+  display: flex;
+  align-items: center;
+  gap: calc(9.4 * var(--u));
+  font-size: calc(12 * var(--u));
+  line-height: calc(15 * var(--u));
+  white-space: nowrap;
+}
+
+.acctMeta {
+  color: #868686;
+}
+
+.acctFilled {
+  gap: calc(5 * var(--u));
+  color: #12814a;
+  font-weight: 500;
+}
+
+.acctFilled svg {
+  width: calc(13 * var(--u));
+  height: calc(13 * var(--u));
+}
+
+.acctFillTime {
+  margin-left: calc(2 * var(--u));
+  color: #868686;
+  font-weight: 400;
+}
+
+.check {
+  position: absolute;
+  right: calc(10 * var(--u));
+  top: calc(13.5 * var(--u));
+  width: calc(21 * var(--u));
+  height: calc(21 * var(--u));
+  overflow: visible;
+}
+
+/* ---------------------------------------------------------------- */
+/* Execute button                                                   */
+/* ---------------------------------------------------------------- */
+
+.btnFlight {
+  position: absolute;
+  left: calc(22.5 * var(--u));
+  top: calc(769 * var(--u));
+  width: calc(201.5 * var(--u));
+  height: calc(52 * var(--u));
+}
+
+.btnShape {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(26 * var(--u));
+  overflow: hidden;
+}
+
+.btnGray {
+  position: absolute;
+  inset: 0;
+  background: #cdd1d4;
+}
+
+.btnCyan {
+  position: absolute;
+  inset: 0;
+  background: var(--trill-cyan);
+}
+
+.btnLabels {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: calc(26 * var(--u));
+}
+
+.btnLabel {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(7 * var(--u));
+  color: var(--trill-ink);
+  font-size: calc(19.25 * var(--u));
+  white-space: pre;
+}
+
+.btnLabelIdle {
+  color: #6f797e;
+}
+
+.btnLabelReady {
+  gap: 0;
+}
+
+.btnLabel svg {
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+}
+
+.btnGlyph {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(32 * var(--u));
+  height: calc(32 * var(--u));
+  margin: calc(-16 * var(--u)) 0 0 calc(-16 * var(--u));
+  overflow: visible;
+  color: #fff;
+}
+
+.btnBurst {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+
+.particle {
+  position: absolute;
+  left: calc(-5 * var(--u));
+  top: calc(-1.25 * var(--u));
+  width: calc(10 * var(--u));
+  height: calc(2.5 * var(--u));
+  border-radius: calc(2 * var(--u));
+  background: var(--trill-cyan);
+}
+
+/* ---------------------------------------------------------------- */
+/* Cursor, keycaps, system chrome                                   */
+/* ---------------------------------------------------------------- */
+
+.cursorHandoff {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 20;
+}
+
+.cursor {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.cursorPress {
+  position: relative;
+  transform-origin: 0 0;
+}
+
+.cursorSvg {
+  width: calc(23 * var(--u));
+  height: calc(26.2 * var(--u));
+  margin: calc(-0.96 * var(--u)) 0 0 calc(-0.96 * var(--u));
+  overflow: visible;
+  filter: drop-shadow(0 calc(2 * var(--u)) calc(3 * var(--u)) rgb(0 0 0 / 0.28));
+}
+
+.cursorTicks {
+  position: absolute;
+  left: calc(-14 * var(--u));
+  top: calc(-14 * var(--u));
+  width: calc(28 * var(--u));
+  height: calc(28 * var(--u));
+  overflow: visible;
+  color: var(--trill-cyan);
+}
+
+.keys {
+  position: absolute;
+  z-index: 15;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  display: flex;
+  gap: calc(7 * var(--u));
+}
+
+/* Narrow phones: no room beside the device, so the keycaps sit over the upload zone. */
+@media (max-width: 560px) {
+  .keys {
+    left: calc(26 * var(--u));
+    top: calc(150 * var(--u));
+  }
+}
+
+.key {
+  position: relative;
+  height: calc(46 * var(--u));
+}
+
+.keyBase {
+  position: absolute;
+  inset: calc(5 * var(--u)) 0 0;
+  border-radius: calc(11 * var(--u));
+  background: #aeb4b9;
+  box-shadow: 0 calc(10 * var(--u)) calc(18 * var(--u)) rgb(0 0 0 / 0.2);
+}
+
+.keyFace {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(44 * var(--u));
+  height: calc(41 * var(--u));
+  padding: 0 calc(12 * var(--u));
+  border-radius: calc(11 * var(--u));
+  background: linear-gradient(180deg, #ffffff, #eef0f1);
+  box-shadow:
+    inset 0 0 0 calc(1 * var(--u)) rgb(0 0 0 / 0.05),
+    inset 0 calc(-2 * var(--u)) 0 rgb(0 0 0 / 0.04);
+  color: var(--trill-ink);
+  font-size: calc(15 * var(--u));
+  font-weight: 600;
+}
+
+.home {
+  position: absolute;
+  z-index: 12;
+  left: 50%;
+  bottom: calc(8 * var(--u));
+  width: calc(134 * var(--u));
+  height: calc(5 * var(--u));
+  margin-left: calc(-67 * var(--u));
+  border-radius: calc(3 * var(--u));
+  background: var(--trill-ink);
+}
+
+.revealRing {
+  position: absolute;
+  z-index: 11;
+  left: calc(-81.5 * var(--u));
+  top: calc(68 * var(--u));
+  width: calc(560 * var(--u));
+  height: calc(560 * var(--u));
+  border-radius: 50%;
+  box-shadow:
+    inset 0 0 0 calc(3 * var(--u)) var(--trill-cyan),
+    0 0 calc(22 * var(--u)) rgb(34 184 224 / 0.45);
+}

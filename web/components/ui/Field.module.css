@@ -1,0 +1,112 @@
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.label {
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.control {
+  position: relative;
+}
+
+/* Pill fields: a tone step from the white card, no outline at rest. */
+.input {
+  width: 100%;
+  height: 52px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font: inherit;
+  font-size: 17px;
+  transition:
+    background-color 160ms ease-out,
+    box-shadow 160ms ease-out;
+}
+
+.input::placeholder {
+  color: var(--trill-placeholder);
+}
+
+.input:hover {
+  background: var(--trill-field-hover);
+}
+
+.input:focus {
+  outline: none;
+  background: var(--trill-white);
+  /* Focus ring on a form field, shown only while focused. */
+  box-shadow: /* taste-skill-ignore */
+    inset 0 0 0 1px var(--trill-control-line),
+    0 0 0 3px var(--trill-cyan-ring);
+}
+
+/* Room for the show/hide button. */
+.withAction {
+  padding-right: 60px;
+}
+
+.action {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  color: var(--trill-grey-headline);
+  transform: translateY(-50%);
+  transition:
+    color 160ms ease-out,
+    background-color 160ms ease-out;
+}
+
+.action:hover {
+  color: var(--trill-ink);
+  background: rgb(11 26 32 / 0.06);
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 0;
+}
+
+.hint {
+  color: var(--trill-grey-headline);
+  font-size: 15px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--trill-ink);
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.check input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--trill-cyan-text);
+  cursor: pointer;
+}
+
+.check input:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.check a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -1,0 +1,906 @@
+/*
+ * How It Works. Same --k / --kv units as the hero (1px at the 1440 × 1024 reference).
+ *
+ * Two modes, chosen by CSS alone so the page height never changes after load:
+ *   static  The finished composition: pose C, every step lit, a normal-height section.
+ *           Server render, reduced motion, no script.
+ *   live    @media (scripting: enabled) and (prefers-reduced-motion: no-preference).
+ *           The section is (1 + --hold) screens tall, the stage is sticky, and CSS starts the
+ *           scene at pose A so nothing flashes before howItWorks.motion.ts takes over.
+ *
+ * The blocks below are ordered desktop static → desktop live → phone static → phone live;
+ * later blocks override earlier ones at equal specificity.
+ *
+ * Scene geometry is in scene units: calc(N * var(--w)). --w is set from the stage plate's
+ * size by a container query, so the whole scene scales with its box.
+ */
+
+.hiw {
+  --k: min(1px, calc(100vw / 1440));
+  --kv: min(var(--k), calc(100svh / 1024));
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  position: relative;
+  background: var(--trill-silver);
+  outline: none; /* focus target for nav jumps only */
+}
+
+.track {
+  position: relative;
+}
+
+.stage {
+  position: relative;
+  height: 100svh;
+  min-height: 620px;
+  max-width: 1920px;
+  margin: 0 auto;
+  display: grid;
+  /* Mirrored from the hero (copy left, phone right): the scene leads on the left here. */
+  grid-template-columns: minmax(0, 1fr) calc(548 * var(--k));
+  grid-template-areas: "scene copy";
+  column-gap: calc(48 * var(--k));
+  /* Equal side margins on the hero headline's edge. Top clears the header pill. */
+  padding: calc(104 * var(--kv)) calc(115.5 * var(--k)) calc(40 * var(--kv));
+}
+
+/* ---------------------------------------------------------------- */
+/* Copy                                                             */
+/* ---------------------------------------------------------------- */
+
+.copy {
+  grid-area: copy;
+  align-self: center;
+  min-width: 0;
+}
+
+.title {
+  font-size: calc(58 * var(--k));
+  line-height: 1.02;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--trill-black);
+}
+
+/* Each line rises from behind its own baseline on entrance; the padding keeps descenders. */
+.titleLine {
+  display: block;
+  overflow: clip;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.titleLine > span {
+  display: inline-block;
+}
+
+.titleMuted {
+  color: var(--trill-grey-headline);
+}
+
+.stepsTimeline {
+  position: relative;
+  width: calc(100% - 12px);
+  height: 14px;
+  margin: calc(34 * var(--kv)) 6px calc(14 * var(--kv));
+}
+
+.timelineTrack,
+.timelineFill {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 999px;
+}
+
+.timelineTrack {
+  background: #b7b7b7;
+}
+
+.timelineFill {
+  right: auto;
+  width: 100%;
+  background: var(--trill-cyan);
+  transform: scaleX(1);
+  transform-origin: left center;
+}
+
+.timelineMark {
+  position: absolute;
+  top: 1px;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #777;
+  border-radius: 50%;
+  background: var(--trill-silver);
+  transform: translateX(-50%);
+  transition:
+    background-color 200ms ease,
+    border-color 200ms ease;
+}
+
+.timelineMark[data-step="1"] {
+  transform: none;
+}
+
+.timelineMark[data-step="3"] {
+  transform: translateX(-100%);
+}
+
+.stage:not([data-step]) .timelineMark[data-step="3"] {
+  border-color: var(--trill-ink);
+  background: var(--trill-cyan);
+}
+
+.steps {
+  list-style: none;
+  display: grid;
+  row-gap: calc(28 * var(--kv));
+}
+
+.step {
+  opacity: 1;
+  transition: opacity 240ms ease;
+}
+
+.stepTitle {
+  font-size: max(20px, calc(28 * var(--k)));
+  line-height: 1.2;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--trill-black);
+  transition: color 200ms ease;
+}
+
+.stepText {
+  margin-top: calc(8 * var(--k));
+  max-width: 29em;
+  font-size: max(18px, calc(22 * var(--k)));
+  line-height: 1.45;
+  font-weight: 450;
+  color: var(--trill-black);
+}
+
+/* The live control: the stop loss of the drawn trade. */
+.control {
+  margin-top: calc(16 * var(--k));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: max(18px, calc(21 * var(--k)));
+}
+
+.controlLabel {
+  white-space: nowrap;
+}
+
+.range {
+  flex: 1;
+  min-width: 0;
+  max-width: 260px;
+  height: 32px;
+  accent-color: var(--trill-cyan);
+  cursor: grab;
+}
+
+.range:active {
+  cursor: grabbing;
+}
+
+.range:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.controlValue {
+  min-width: 5.5ch;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------------------------------------------------------------- */
+/* Stage plate: the motif at its largest, in brushed silver         */
+/* ---------------------------------------------------------------- */
+
+.viewport {
+  grid-area: scene;
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  container-type: size;
+  overflow: clip;
+  border-radius: calc(40 * var(--k));
+  background: #dadada;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The hero's silver streaks, darkened a step so the plate reads as metal under the light. */
+.plate {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  mix-blend-mode: multiply;
+}
+
+.scene {
+  --w: min(calc(100cqw / 700), calc(100cqh / 900));
+  position: absolute;
+  inset: 0;
+  perspective: calc(1500 * var(--w));
+  perspective-origin: 50% 45%;
+  pointer-events: none;
+  font-family: var(--trill-font);
+  line-height: 1.25;
+}
+
+.tilt,
+.world {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-style: preserve-3d;
+}
+
+/* Pose C unless a mode below says otherwise; GSAP writes --ax … inline while scrubbing. */
+.world {
+  --ax: var(--cd-ax);
+  --ay: var(--cd-ay);
+  --az: var(--cd-az);
+  --cx: var(--cd-cx);
+  --cy: var(--cd-cy);
+  --cs: var(--cd-cs);
+  --lift: var(--cd-lift);
+  transform: translate3d(calc(var(--cx) * var(--w)), calc(var(--cy) * var(--w)), 0)
+    rotateX(calc(var(--ax) * 1deg)) rotateY(calc(var(--ay) * 1deg)) rotateZ(calc(var(--az) * 1deg))
+    scale(var(--cs));
+}
+
+/* ---------------------------------------------------------------- */
+/* The chart slab                                                   */
+/* ---------------------------------------------------------------- */
+
+.floor,
+.slab {
+  position: absolute;
+  left: calc(var(--sw) * -0.5 * var(--w));
+  top: calc(var(--sh) * -0.5 * var(--w));
+  width: calc(var(--sw) * var(--w));
+  height: calc(var(--sh) * var(--w));
+}
+
+/* Contact shadow on the plate below the slab (it truly floats). taste-skill-ignore: data-ui depth cue */
+.floor {
+  border-radius: calc(22 * var(--w));
+  background: #1b2026;
+  filter: blur(calc(26 * var(--w)));
+  opacity: 0.3;
+  transform: translate3d(calc(18 * var(--w)), calc(24 * var(--w)), calc(-70 * var(--w)));
+}
+
+.slab {
+  transform-style: preserve-3d;
+}
+
+.slice {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(18 * var(--w));
+  background: var(--c);
+  transform: translateZ(calc(var(--i) * -2 * var(--w)));
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: calc(18 * var(--w));
+  transform: translateZ(0.1px);
+}
+
+/* The lifted box's shadow on the screenshot, sized to the current stop. taste-skill-ignore: data-ui depth cue */
+.liftShadow {
+  position: absolute;
+  left: calc((var(--bl) - 4) * var(--w));
+  top: calc((var(--by) - var(--slw)) * var(--w));
+  width: calc((var(--bw) + 8) * var(--w));
+  height: calc((var(--th) + var(--slw)) * var(--w));
+  border-radius: calc(4 * var(--w));
+  background: #000;
+  filter: blur(calc(10 * var(--w)));
+  opacity: 0.55;
+  transform: translate3d(calc(8 * var(--w)), calc(10 * var(--w)), 0.5px);
+}
+
+/* The position box. Its origin is the entry line: the stop zone grows up, the target down. */
+.box {
+  position: absolute;
+  left: calc(var(--bl) * var(--w));
+  top: calc(var(--by) * var(--w));
+  width: calc(var(--bw) * var(--w));
+  height: 0;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--lift) * var(--w)));
+}
+
+.boxLayer {
+  position: absolute;
+  inset: 0;
+  transform: translateZ(calc(var(--i) * -1.6 * var(--w)));
+}
+
+.red,
+.grey {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+.red {
+  bottom: 0;
+  height: calc(var(--slw) * var(--w));
+  border-radius: calc(5 * var(--w)) calc(5 * var(--w)) 0 0;
+  background: var(--r, #531e28);
+}
+
+.grey {
+  top: 0;
+  height: calc(var(--th) * var(--w));
+  border-radius: 0 0 calc(5 * var(--w)) calc(5 * var(--w));
+  background: var(--g, #43464d);
+}
+
+/* Top face: TradingView's colours, sampled from the screenshot, with its edge lines. */
+.boxTop .red {
+  box-shadow: inset 0 0 0 calc(1.2 * var(--w)) #a8323f; /* taste-skill-ignore: data-ui, TradingView edge line */
+}
+
+.boxTop .grey {
+  box-shadow: inset 0 0 0 calc(1.2 * var(--w)) #6a6a72; /* taste-skill-ignore: data-ui, TradingView edge line */
+}
+
+.entryLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-0.6 * var(--w));
+  height: calc(1.2 * var(--w));
+  background: #e9edf2;
+}
+
+/* ---------------------------------------------------------------- */
+/* Billboards (world points, facing the viewer) and camera space    */
+/* ---------------------------------------------------------------- */
+
+/* Undoes the world's rotation and scale, so labels stay upright and legible at any pose. */
+.bb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--x) * var(--w)), calc(var(--y) * var(--w)), calc(var(--z) * var(--w)))
+    rotateZ(calc(var(--az) * -1deg)) rotateY(calc(var(--ay) * -1deg)) rotateX(calc(var(--ax) * -1deg))
+    scale(calc(1 / var(--cs)));
+}
+
+.cam {
+  --x: var(--dx);
+  --y: var(--dy);
+  --z: var(--dz);
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-style: preserve-3d;
+  transform: translate3d(calc(var(--x) * var(--w)), calc(var(--y) * var(--w)), calc(var(--z) * var(--w)));
+}
+
+/* Where each label hangs from its point. */
+.aL,
+.aR,
+.aC,
+.aT,
+.aU,
+.aBL {
+  position: absolute;
+}
+
+.aL {
+  left: 0;
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.aR {
+  right: 0;
+  top: 0;
+  transform: translateY(-50%);
+}
+
+.aC {
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+}
+
+.aT {
+  left: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.aU {
+  left: 0;
+  top: 0;
+  transform: translateX(-50%);
+}
+
+.aBL {
+  left: 0;
+  bottom: 0;
+}
+
+/* ---------------------------------------------------------------- */
+/* Product UI inside the scene (the hero phone's pills and cards)   */
+/* ---------------------------------------------------------------- */
+
+.ui {
+  font-size: max(13px, calc(15 * var(--w)));
+  font-variant-numeric: tabular-nums;
+  color: #000;
+}
+
+.pop {
+  transform-origin: 50% 50%;
+}
+
+/* Step 1 and 2 details; the finished composition (pose C) has moved past them. */
+.dirPop,
+.rrPop {
+  visibility: hidden;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  height: 2.5em;
+  padding: 0 0.95em;
+  border-radius: 999px;
+  background: #fff;
+  white-space: nowrap;
+  box-shadow: 0 0.5em 1.2em -0.4em rgb(11 26 32 / 0.28); /* taste-skill-ignore: data-ui, floats in 3D */
+}
+
+.pillDark {
+  background: var(--trill-ink);
+  color: #fff;
+}
+
+.pillIcon {
+  width: 1em;
+  height: 1em;
+  color: var(--trill-ink);
+}
+
+.dot {
+  width: 0.42em;
+  height: 0.42em;
+  border-radius: 50%;
+}
+
+.dotLoss {
+  background: #e0434c;
+}
+
+.dotProfit {
+  background: #1c9e57;
+}
+
+/* Buy / Sell: the direction is the trader's choice (PRD §6.4). */
+.seg {
+  display: flex;
+  padding: 0.22em;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0.5em 1.2em -0.4em rgb(11 26 32 / 0.28); /* taste-skill-ignore: data-ui, floats in 3D */
+}
+
+.seg > span {
+  padding: 0.42em 1em;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+
+.segOn {
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+}
+
+.card {
+  position: relative;
+  width: 12.6em;
+  padding: 1em 1.1em 0.95em;
+  border-radius: 1.3em;
+  background: #fff;
+  box-shadow: 0 1.2em 2.4em -1em rgb(11 26 32 / 0.32); /* taste-skill-ignore: data-ui, floats in 3D */
+  transition: background-color 200ms ease;
+}
+
+.card[data-eligible="false"] {
+  background: #f4f4f4;
+}
+
+.cardName {
+  padding-right: 2em;
+  font-size: 0.93em;
+  color: #1d2a2f;
+  white-space: nowrap;
+}
+
+.cardCheck {
+  position: absolute;
+  right: 0.9em;
+  top: 0.85em;
+  display: grid;
+  place-items: center;
+  width: 1.45em;
+  height: 1.45em;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 0.12em var(--trill-cyan); /* taste-skill-ignore: data-ui, check ring */
+  color: var(--trill-cyan);
+  transition:
+    box-shadow 200ms ease,
+    color 200ms ease;
+}
+
+.cardCheck svg {
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.card[data-eligible="false"] .cardCheck {
+  box-shadow: inset 0 0 0 0.12em #c4c9cc; /* taste-skill-ignore: data-ui, check ring */
+  color: transparent;
+}
+
+/* Ready and Skipped share one cell and crossfade, so the card never changes size. */
+.cardStates {
+  display: grid;
+}
+
+.cardReady,
+.cardSkipped {
+  grid-area: 1 / 1;
+  transition: opacity 200ms ease;
+}
+
+.card[data-eligible="true"] .cardSkipped,
+.card[data-eligible="false"] .cardReady {
+  opacity: 0;
+}
+
+.cardLots {
+  margin-top: 0.15em;
+  display: flex;
+  align-items: baseline;
+  gap: 0.25em;
+  font-size: 1.75em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.card[data-eligible="false"] .cardLots {
+  color: #9aa1a6;
+}
+
+.cardMeta {
+  margin-top: 0.35em;
+  font-size: 0.88em;
+  color: #5d6569;
+  white-space: nowrap;
+}
+
+.execute {
+  height: 2.9em;
+  padding: 0 1.4em;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-size: 1.07em;
+  font-weight: 500;
+  line-height: 2.9em;
+  white-space: nowrap;
+  box-shadow: 0 0.9em 1.8em -0.9em rgb(11 26 32 / 0.35); /* taste-skill-ignore: data-ui, floats in 3D */
+}
+
+/* Rolling lot figures: each digit is a 0–9 strip moved with a transform. */
+.roller {
+  display: inline-flex;
+  height: 1.25em;
+  line-height: 1.25em;
+}
+
+.rollerChar,
+.rollerCol {
+  display: block;
+  height: 1.25em;
+}
+
+.rollerCol {
+  overflow: clip;
+}
+
+.rollerStrip {
+  display: flex;
+  flex-direction: column;
+  transform: translateY(calc(var(--d) * -10%));
+  transition: transform 450ms var(--ease-out);
+}
+
+.rollerStrip > span {
+  display: block;
+  height: 1.25em;
+  text-align: center;
+}
+
+/* ================================================================ */
+/* Desktop live: tall track, sticky stage, scene starts at pose A   */
+/* ================================================================ */
+
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .track {
+    height: calc((1 + var(--hold)) * 100svh);
+  }
+
+  .stage {
+    position: sticky;
+    top: 0;
+    min-height: 0;
+  }
+
+  .world {
+    --ax: var(--ad-ax);
+    --ay: var(--ad-ay);
+    --az: var(--ad-az);
+    --cx: var(--ad-cx);
+    --cy: var(--ad-cy);
+    --cs: var(--ad-cs);
+    --lift: var(--ad-lift);
+  }
+
+  .liftShadow {
+    opacity: 0;
+  }
+
+  /* Pose A shows the Buy / Sell choice; the motion fades it out on the way to B. */
+  .dirPop {
+    visibility: visible;
+  }
+
+  .levelPop,
+  .rrPop,
+  .cardPop,
+  .executePop {
+    opacity: 0;
+    visibility: hidden;
+  }
+
+  .camCard {
+    --x: var(--ox);
+    --y: var(--oy);
+    --z: var(--oz);
+  }
+
+  .timelineFill {
+    transform: scaleX(0);
+  }
+
+  .stage:not([data-step]) .timelineMark[data-step="1"] {
+    border-color: var(--trill-ink);
+    background: var(--trill-cyan);
+  }
+
+  .stage[data-step="1"] .timelineMark[data-step="1"],
+  .stage[data-step="2"] .timelineMark[data-step="2"],
+  .stage[data-step="3"] .timelineMark[data-step="3"] {
+    border-color: var(--trill-ink);
+    background: var(--trill-cyan);
+  }
+
+  .stage[data-step="1"] .step:not([data-step="1"]) .stepTitle,
+  .stage[data-step="2"] .step:not([data-step="2"]) .stepTitle,
+  .stage[data-step="3"] .step:not([data-step="3"]) .stepTitle {
+    color: #626262;
+  }
+
+  .stage:not([data-step]) .step:not([data-step="1"]),
+  .stage[data-step="1"] .step:not([data-step="1"]),
+  .stage[data-step="2"] .step:not([data-step="2"]),
+  .stage[data-step="3"] .step:not([data-step="3"]) {
+    opacity: 0.38;
+  }
+}
+
+/* ================================================================ */
+/* Phone static: title, scene, then the steps in order              */
+/* ================================================================ */
+
+@media (max-width: 1023px) {
+  .hiw {
+    --k: 0.92px;
+  }
+
+  .stage {
+    height: auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding: 84px 16px 56px;
+  }
+
+  .copy {
+    display: contents;
+  }
+
+  .title {
+    order: 0;
+    font-size: clamp(30px, 8.6vw, 52px);
+  }
+
+  .viewport {
+    order: 1;
+    height: min(128vw, 640px);
+    border-radius: 28px;
+  }
+
+  .stepsTimeline {
+    order: 2;
+    margin: 4px 6px 0;
+  }
+
+  .steps {
+    order: 3;
+    row-gap: 24px;
+  }
+
+  .stepTitle {
+    font-size: 23px;
+  }
+
+  .stepText {
+    margin-top: 6px;
+    font-size: 19px;
+  }
+
+  .control {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+
+  .range {
+    max-width: none;
+    height: 40px;
+  }
+
+  .scene {
+    --w: min(calc(100cqw / 440), calc(100cqh / 600));
+  }
+
+  .world {
+    --ax: var(--cm-ax);
+    --ay: var(--cm-ay);
+    --az: var(--cm-az);
+    --cx: var(--cm-cx);
+    --cy: var(--cm-cy);
+    --cs: var(--cm-cs);
+    --lift: var(--cm-lift);
+  }
+
+  .cam {
+    --x: var(--mx);
+    --y: var(--my);
+    --z: var(--mz);
+  }
+
+  /* The cards cover the box here, so its level pills are not shown in the final pose. */
+  .levelPop {
+    visibility: hidden;
+  }
+
+  .ui {
+    font-size: 12px;
+  }
+}
+
+/* ================================================================ */
+/* Phone live: one screen, the active step under the scene          */
+/* ================================================================ */
+
+@media (max-width: 1023px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .stage {
+    height: 100svh;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: none;
+    gap: 16px 0;
+    padding: 84px 16px 24px;
+  }
+
+  .title {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .viewport {
+    grid-area: auto;
+    grid-row: 2;
+    grid-column: 1;
+    height: auto;
+  }
+
+  .steps {
+    grid-row: 3;
+    grid-column: 1;
+    margin-top: 0;
+    padding-top: 30px;
+  }
+
+  .stepsTimeline {
+    grid-row: 3;
+    grid-column: 1;
+    align-self: start;
+    margin: 0 6px 8px;
+  }
+
+  /* All steps share one cell (sized to the tallest), so switching never moves the layout. */
+  .step {
+    grid-area: 1 / 1;
+  }
+
+  /* The waiting steps stay in the accessibility tree. The stop control stays focusable and
+     scrolling it into view advances the story to this step (see HowItWorks.tsx). */
+  .stage:not([data-step]) .step:not([data-step="1"]),
+  .stage[data-step="1"] .step:not([data-step="1"]),
+  .stage[data-step="2"] .step:not([data-step="2"]),
+  .stage[data-step="3"] .step:not([data-step="3"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .world {
+    --ax: var(--am-ax);
+    --ay: var(--am-ay);
+    --az: var(--am-az);
+    --cx: var(--am-cx);
+    --cy: var(--am-cy);
+    --cs: var(--am-cs);
+    --lift: var(--am-lift);
+  }
+
+  .camCard {
+    --x: var(--omx);
+    --y: var(--omy);
+    --z: var(--omz);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timelineMark,
+  .stepTitle,
+  .card,
+  .cardCheck,
+  .cardReady,
+  .cardSkipped,
+  .rollerStrip {
+    transition: none;
+  }
+}

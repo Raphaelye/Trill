@@ -1,0 +1,330 @@
+/*
+ * Desktop (≥1024px): the scene fills the page on the brand silver gradient (PRD §20.6) and the
+ * form card floats on the right, inset by the page padding.
+ *   top    card
+ *   scene  card
+ *   story  card
+ * Phones and tablets (below 1024px): the brand bar and the form card only.
+ */
+
+.page {
+  --gutter: clamp(16px, 2.4vw, 36px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(460px, 40vw, 600px);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top card"
+    "scene card"
+    "story card";
+  column-gap: 14px;
+  min-height: 100svh;
+  padding: 14px;
+  /* The brand's "darker silver gradient" (PRD §20.6), chosen by the user. */
+  background: linear-gradient( /* taste-skill-ignore */
+    150deg,
+    var(--trill-silver) 0%,
+    #d5d8dc 50%,
+    var(--trill-silver-deep) 100%
+  );
+  color: var(--trill-ink);
+}
+
+/* ---------------------------------------------------------------- top bar */
+
+.topbar {
+  grid-area: top;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px var(--gutter) 0;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.brandMark {
+  width: 46px;
+  height: auto;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.back:hover {
+  background: rgb(255 255 255 / 0.55);
+}
+
+/* ---------------------------------------------------------------- scene */
+
+.scene {
+  grid-area: scene;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: 24px var(--gutter);
+}
+
+/* Fit the 5:4 scene into whatever height is left between the bar and the story. */
+.scene > * {
+  width: min(100%, 700px, calc((100svh - 300px) * 1.25));
+}
+
+.story {
+  grid-area: story;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 0 var(--gutter) 24px;
+}
+
+.statement {
+  font-size: clamp(30px, 2.6vw, 36px);
+  font-weight: 600;
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+}
+
+.captions {
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+  padding-bottom: 4px;
+}
+
+.captionStack {
+  display: grid;
+}
+
+.caption,
+.captionStill {
+  grid-area: 1 / 1;
+  justify-self: end;
+  font-size: 17px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.caption {
+  opacity: 0;
+  animation: caption 9s ease-out infinite;
+}
+
+.caption:nth-child(2) {
+  animation-delay: 3s;
+}
+
+.caption:nth-child(3) {
+  animation-delay: 6s;
+}
+
+.captionStill {
+  display: none;
+}
+
+.dots {
+  display: flex;
+  gap: 6px;
+}
+
+.dot {
+  width: 22px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--trill-ink);
+  opacity: 0.2;
+  animation: dot 9s linear infinite;
+}
+
+.dot:nth-child(2) {
+  animation-delay: 3s;
+}
+
+.dot:nth-child(3) {
+  animation-delay: 6s;
+}
+
+/*
+ * Each caption owns a third of the 9s cycle. It is fully gone (32%) before the next one starts
+ * (33.3%), so two captions never overlap mid-fade.
+ */
+@keyframes caption {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  4%,
+  28% {
+    opacity: 1;
+    transform: none;
+  }
+  32%,
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes dot {
+  0%,
+  33% {
+    opacity: 1;
+  }
+  34%,
+  100% {
+    opacity: 0.2;
+  }
+}
+
+/* ---------------------------------------------------------------- card */
+
+.card {
+  grid-area: card;
+  display: flex;
+  flex-direction: column;
+  padding: 32px clamp(28px, 4vw, 64px) 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+}
+
+.cardBody {
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
+  padding: 32px 0;
+}
+
+.cardFooter {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  color: var(--trill-grey-headline);
+  font-size: 14px;
+}
+
+.cardFooter nav {
+  display: flex;
+  gap: 20px;
+}
+
+.cardFooter a {
+  transition: color 160ms ease-out;
+}
+
+.cardFooter a:hover {
+  color: var(--trill-ink);
+}
+
+.heading {
+  display: grid;
+  gap: 12px;
+  margin-bottom: 32px;
+}
+
+.heading h1 {
+  font-size: clamp(34px, 3.2vw, 46px);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+}
+
+.intro {
+  color: var(--trill-ink);
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.intro strong {
+  color: var(--trill-ink);
+  font-weight: 600;
+}
+
+.switch {
+  margin-top: 28px;
+  font-size: 15px;
+  text-align: center;
+}
+
+.switch a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.brand:focus-visible,
+.back:focus-visible,
+.cardFooter a:focus-visible,
+.switch a:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- phones and tablets */
+
+/* Form only: the illustration and its story line are desktop-only. The card fills the height. */
+@media (max-width: 1023px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "top"
+      "card";
+    row-gap: 12px;
+    padding: 12px;
+  }
+
+  .scene,
+  .story {
+    display: none;
+  }
+
+  .topbar {
+    padding: 4px 4px 0;
+  }
+
+  .brand {
+    font-size: 22px;
+  }
+
+  .brandMark {
+    width: 38px;
+  }
+
+  .card {
+    padding: 28px 20px 20px;
+    border-radius: 24px;
+  }
+
+  .cardBody {
+    padding: 8px 0 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caption,
+  .dots {
+    display: none;
+  }
+
+  .captionStill {
+    display: block;
+  }
+}

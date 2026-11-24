@@ -1,5 +1,5 @@
 /*
- * One design pixel of the hero phone (see components/hero-phone/heroPhone.module.css).
+ * One design pixel of the hero phone (see components/marketing/hero-phone/heroPhone.module.css).
  * Registered so it computes to an absolute length once and is inherited as such.
  */
 @property --u {
@@ -10,15 +10,32 @@
 
 /* Brand tokens sampled from the Figma reference (assets/TradesnapUI.png). */
 :root {
-  --ts-cyan: #22b8e0;
-  --ts-ink: #0b1a20;
-  --ts-navy: #13181f;
-  --ts-black: #000000;
-  --ts-grey-headline: #707070;
-  --ts-silver: #E3E3E3;
-  --ts-white: #ffffff;
-  --ts-focus: #0b1a20;
-  --ts-font: var(--font-plex), "IBM Plex Sans", system-ui, sans-serif;
+  --trill-cyan: #22b8e0;
+  --trill-cyan-text: #125f75;
+  --trill-ink: #0b1a20;
+  --trill-navy: #13181f;
+  --trill-black: #000000;
+  --trill-grey-headline: #707070;
+  --trill-silver: #E3E3E3;
+  /* The far end of the brand's "darker silver gradient" (PRD §20.6). */
+  --trill-silver-deep: #bfc4ca;
+  --trill-white: #ffffff;
+  /* Secondary text on the silver ground; --trill-grey-headline is only 3.9:1 there. */
+  --trill-muted-on-silver: #50585d;
+  --trill-focus: #0b1a20;
+
+  /* Controls (components/ui). */
+  --trill-cyan-hover: #3cc3e8;
+  --trill-cyan-ring: rgb(34 184 224 / 0.35);
+  --trill-field: #eff1f3;
+  --trill-field-hover: #e9ecef;
+  --trill-placeholder: #6f777c;
+  --trill-control-line: rgb(11 26 32 / 0.14);
+
+  /* Chart colours: the stop-loss zone, as in the hero phone. */
+  --trill-stop: #c9655c;
+  --trill-font: var(--font-plex), "IBM Plex Sans", system-ui, sans-serif;
+  --trill-mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
 }
 
 *,
@@ -36,9 +53,9 @@ html {
 
 body {
   min-height: 100svh;
-  background: var(--ts-silver);
-  color: var(--ts-black);
-  font-family: var(--ts-font);
+  background: var(--trill-silver);
+  color: var(--trill-black);
+  font-family: var(--trill-font);
   font-size: 16px;
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;

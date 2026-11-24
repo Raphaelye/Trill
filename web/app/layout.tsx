@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans } from "next/font/google";
-import { HOME_TITLE } from "@/components/landing/sections";
-import { SiteNav } from "@/components/site-nav/SiteNav";
+import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { BRAND_DESCRIPTION, HOME_TITLE, TITLE_TEMPLATE } from "@/lib/brand";
 import "./globals.css";
 
 const plex = IBM_Plex_Sans({
@@ -12,23 +11,32 @@ const plex = IBM_Plex_Sans({
   display: "swap",
 });
 
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: HOME_TITLE,
-  description:
-    "Go from a chart image to orders on multiple accounts in under 60 seconds.",
+  title: { default: HOME_TITLE, template: TITLE_TEMPLATE },
+  description: BRAND_DESCRIPTION,
 };
 
 export const viewport: Viewport = {
   themeColor: "#d6d6d6",
 };
 
+/**
+ * Root layout shared by the three route groups:
+ *   (marketing)  landing sections, legal pages; site header and footer
+ *   (auth)       log in, sign up, password reset
+ *   (app)        the signed-in product (PRD §19 screens)
+ */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={plex.variable}>
-      <body>
-        <SiteNav />
-        {children}
-      </body>
+    <html lang="en" className={`${plex.variable} ${plexMono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

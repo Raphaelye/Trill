@@ -1,0 +1,247 @@
+/*
+ * Two states:
+ *   top       transparent, positioned exactly as in the Figma reference over the hero.
+ *             --k and --kv are the hero's viewport units (components/marketing/hero/Hero.module.css).
+ *   scrolled  ([data-scrolled], set by StickyHeader) a narrower floating pill with a
+ *             frosted-glass background, morphing from the top state.
+ * Only padding/width/height/transform/opacity transition, and only once per threshold crossing.
+ */
+
+.header {
+  --k: min(1px, calc(100vw / 1440));
+  --kv: min(var(--k), calc(100svh / 1024));
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);
+  --morph: 520ms;
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 50;
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: calc(56 * var(--kv)) calc(56 * var(--k)) 0 calc(58.6 * var(--k));
+  /* The header box spans the window; only the bar takes clicks. */
+  pointer-events: none;
+  transition: padding var(--morph) var(--ease);
+}
+
+.bar {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: calc(56 * var(--k));
+  margin: 0 auto;
+  border-radius: 999px;
+  pointer-events: auto;
+  transition:
+    width var(--morph) var(--ease),
+    height var(--morph) var(--ease),
+    padding var(--morph) var(--ease);
+}
+
+/* The glass. A separate layer so it can fade without animating backdrop-filter itself. */
+.bar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(255 255 255 / 0.52);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    0 12px 32px -12px rgb(11 26 32 / 0.22),
+    0 1px 2px rgb(11 26 32 / 0.06);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  opacity: 0;
+  transition: opacity 320ms ease-out;
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .bar::before {
+    background: rgb(244 244 244 / 0.94);
+  }
+}
+
+.header[data-scrolled] {
+  padding: 14px 16px 0;
+}
+
+.header[data-scrolled] .bar {
+  width: min(100%, calc(940 * var(--k)));
+  height: calc(62 * var(--k));
+  padding-right: calc(6 * var(--k));
+}
+
+.header[data-scrolled] .bar::before {
+  opacity: 1;
+}
+
+.brand {
+  position: absolute;
+  left: calc(-1.2 * var(--k));
+  top: calc(5 * var(--k));
+  display: flex;
+  align-items: center;
+  gap: calc(10 * var(--k));
+  --brand-h: calc(42 * var(--k));
+  transform-origin: left center;
+  transition: transform var(--morph) var(--ease);
+}
+
+/* Inset from the pill's rounded end, re-centred on the taller bar, a touch smaller. */
+.header[data-scrolled] .brand {
+  transform: translate(calc(20 * var(--k)), calc(5 * var(--k))) scale(0.84);
+}
+
+/* Mark only (assets/logo.png); the wordmark is live text. */
+.brandMark {
+  height: var(--brand-h);
+  width: auto;
+}
+
+.brandName {
+  font-size: calc(var(--brand-h) * 0.95);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: #091018; /* ink of the logo mark */
+}
+
+.links {
+  position: relative;
+  isolation: isolate;
+  top: calc(-2 * var(--k));
+  display: flex;
+  align-items: center;
+  gap: calc(30.5 * var(--k));
+  margin-left: auto;
+  margin-right: calc(37 * var(--k));
+}
+
+/* Scroll-spy pill behind the active link; --x / --w come from NavLinks. */
+.indicator {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  z-index: -1;
+  width: calc(var(--w, 0px) + 28 * var(--k));
+  height: calc(38 * var(--k));
+  border-radius: 999px;
+  background: rgb(11 26 32 / 0.07);
+  transform: translate(calc(var(--x, 0px) - 14 * var(--k)), -50%);
+  opacity: 0;
+  pointer-events: none;
+  transition-property: opacity, transform, width;
+  transition-duration: 200ms, 420ms, 420ms;
+  transition-timing-function: ease-out, var(--ease), var(--ease);
+}
+
+.indicator[data-on] {
+  opacity: 1;
+}
+
+.link,
+.cta {
+  border-radius: 999px;
+  color: var(--trill-ink);
+  white-space: nowrap;
+}
+
+.link {
+  font-size: calc(17 * var(--k));
+  font-weight: 450;
+  line-height: calc(27 * var(--k));
+  transition: color 160ms ease-out;
+}
+
+.link:hover {
+  color: #2b6f84;
+}
+
+.link[aria-current] {
+  font-weight: 500;
+}
+
+.cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(150 * var(--k));
+  height: calc(50 * var(--k));
+  background: var(--trill-cyan);
+  font-size: calc(17 * var(--k));
+  font-weight: 500;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.cta:hover {
+  background: #3cc3e8;
+}
+
+.cta:active {
+  transform: scale(0.97);
+}
+
+.link:focus-visible,
+.cta:focus-visible,
+.brand:focus-visible {
+  outline: calc(2 * var(--k)) solid var(--trill-focus);
+  outline-offset: calc(3 * var(--k));
+}
+
+/* Tablet and phone: brand and CTA only, matching the stacked hero. */
+@media (max-width: 1023px) {
+  .header {
+    --k: 0.92px;
+    padding: 20px 16px 0;
+  }
+
+  .header[data-scrolled] {
+    padding: 10px 10px 0;
+  }
+
+  .bar {
+    height: 48px;
+    gap: 12px;
+  }
+
+  .header[data-scrolled] .bar {
+    width: 100%;
+    height: 58px;
+    padding: 0 6px 0 14px;
+  }
+
+  .brand {
+    position: static;
+    --brand-h: clamp(28px, 7vw, 36px);
+  }
+
+  .header[data-scrolled] .brand {
+    transform: scale(0.9);
+  }
+
+  .links {
+    display: none;
+  }
+
+  .cta {
+    width: auto;
+    height: 44px;
+    margin-left: auto;
+    padding: 0 20px;
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header {
+    --morph: 0ms;
+  }
+
+  .indicator {
+    transition-duration: 200ms, 0ms, 0ms;
+  }
+}

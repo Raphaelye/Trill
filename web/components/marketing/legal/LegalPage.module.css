@@ -1,0 +1,174 @@
+/* Same outer margins as the site header (components/marketing/site-nav/SiteNav.module.css). */
+.page {
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: clamp(128px, 13vw, 184px) max(16px, min(58px, 4vw)) clamp(80px, 9vw, 140px);
+}
+
+.article {
+  display: grid;
+  grid-template-columns: minmax(0, 760px) minmax(240px, 320px);
+  grid-template-areas:
+    "header aside"
+    "body aside";
+  justify-content: space-between;
+  column-gap: 48px;
+  color: var(--trill-ink);
+}
+
+.header {
+  grid-area: header;
+  display: grid;
+  gap: 18px;
+  padding-bottom: clamp(40px, 5vw, 72px);
+}
+
+.header h1 {
+  font-size: clamp(44px, 6vw, 88px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.summary {
+  max-width: 40ch;
+  font-size: clamp(19px, 1.6vw, 22px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.updated {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+}
+
+/* ---------------------------------------------------------------- aside */
+
+.aside {
+  grid-area: aside;
+  align-self: start;
+  position: sticky;
+  top: 112px;
+  display: grid;
+  gap: 12px;
+}
+
+.draft {
+  padding: 18px 22px;
+  border-radius: 22px;
+  background: var(--trill-cyan);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.toc {
+  padding: 20px 22px 22px;
+  border-radius: 22px;
+  background: var(--trill-white);
+}
+
+.tocTitle {
+  margin-bottom: 10px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+}
+
+.toc ul {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+}
+
+.toc a {
+  display: block;
+  margin: 0 -10px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 15px;
+  transition: background-color 160ms ease-out;
+}
+
+.toc a:hover {
+  background: var(--trill-field);
+}
+
+/* ---------------------------------------------------------------- text */
+
+.body {
+  grid-area: body;
+  display: grid;
+  gap: clamp(40px, 4vw, 56px);
+}
+
+.section {
+  scroll-margin-top: 112px;
+}
+
+.section h2 {
+  margin-bottom: 14px;
+  font-size: clamp(24px, 2vw, 30px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.section p,
+.section li {
+  max-width: 68ch;
+  font-size: 18px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.section p + p,
+.section p + ul,
+.section ul + p {
+  margin-top: 14px;
+}
+
+.section ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.3em;
+}
+
+.section a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Gaps a lawyer has to fill, e.g. [support email]. */
+.section mark {
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgb(34 184 224 / 0.3);
+  color: inherit;
+}
+
+.toc a:focus-visible,
+.section a:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+/* ---------------------------------------------------------------- phones and tablets */
+
+@media (max-width: 899px) {
+  .article {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "header"
+      "aside"
+      "body";
+  }
+
+  .header {
+    padding-bottom: 28px;
+  }
+
+  .aside {
+    position: static;
+    margin-bottom: 48px;
+  }
+}
