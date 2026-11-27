@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
+import { SignOutButton } from "@clerk/nextjs";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND_NAME } from "@/lib/brand";
 import { ROUTES } from "@/lib/routes";
@@ -8,8 +9,8 @@ import { SCREENS, type ScreenId } from "./screens";
 import s from "./AppShell.module.css";
 
 /**
- * Frame for the signed-in product. Placeholder until the app UI is designed (PRD milestone 1);
- * auth is not wired yet, so these routes are open and marked noindex.
+ * Frame for the signed-in product. Placeholder until the app UI is designed (PRD milestone 1).
+ * Each page checks the session itself (`await auth.protect()`); the shell only offers log out.
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
@@ -23,6 +24,11 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AppNav />
         </Suspense>
         <span className={s.preview}>Preview</span>
+        <SignOutButton redirectUrl={ROUTES.home}>
+          <button type="button" className={s.signOut}>
+            Log out
+          </button>
+        </SignOutButton>
       </header>
       <main className={s.main}>{children}</main>
     </div>

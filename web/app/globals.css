@@ -34,6 +34,8 @@
 
   /* Chart colours: the stop-loss zone, as in the hero phone. */
   --trill-stop: #c9655c;
+  /* Error text on a light tint of --trill-stop (auth form messages); --trill-stop itself is too light for text. */
+  --trill-stop-text: #8a332c;
   --trill-font: var(--font-plex), "IBM Plex Sans", system-ui, sans-serif;
   --trill-mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
 }

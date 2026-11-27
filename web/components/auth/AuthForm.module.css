@@ -3,30 +3,8 @@
   gap: 20px;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px 16px;
-}
-
-.row a {
-  font-size: 15px;
-  font-weight: 500;
-  text-decoration: underline;
-  text-decoration-color: rgb(11 26 32 / 0.3);
-  text-underline-offset: 3px;
-  transition: text-decoration-color 160ms ease-out;
-}
-
-.row a:hover {
-  text-decoration-color: currentColor;
-}
-
-.row a:focus-visible {
-  outline: 2px solid var(--trill-focus);
-  outline-offset: 3px;
+.form[hidden] {
+  display: none;
 }
 
 .submit {
@@ -39,17 +17,115 @@
   text-align: center;
 }
 
+/* Clerk mounts its bot check here only when a sign-up needs one; no room taken otherwise. */
+.captcha:empty {
+  display: none;
+}
+
+/* "Check your email" step: the code form, in place of the details form. */
+.codeIntro {
+  display: grid;
+  gap: 10px;
+}
+
+.codeIntro h2 {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.codeIntro p {
+  color: var(--trill-ink);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.codeIntro strong {
+  font-weight: 600;
+}
+
+/* Element + class so it outranks the field's own .input font settings. */
+input.codeInput {
+  font-family: var(--trill-mono);
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.4em;
+  text-align: center;
+  /* Keep the digits optically centred: letter-spacing also trails the last digit. */
+  text-indent: 0.4em;
+}
+
+.codeActions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 16px;
+}
+
+.textButton {
+  padding: 10px 12px;
+  border-radius: 999px;
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: rgb(11 26 32 / 0.3);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease-out;
+}
+
+.textButton:hover:not(:disabled) {
+  text-decoration-color: currentColor;
+}
+
+.textButton:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.textButton:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 0;
+}
+
 /* Kept in the tree while empty so screen readers announce the message when it arrives. */
-.status {
+.status,
+.error {
+  margin-top: 20px;
   padding: 12px 18px;
   border-radius: 18px;
-  background: rgb(34 184 224 / 0.12);
-  color: var(--trill-cyan-text);
   font-size: 15px;
   font-weight: 500;
   line-height: 1.4;
 }
 
-.status:empty {
+.status {
+  background: rgb(34 184 224 / 0.12);
+  color: var(--trill-cyan-text);
+}
+
+.error {
+  background: rgb(201 101 92 / 0.12);
+  color: var(--trill-stop-text);
+}
+
+.status:empty,
+.error:empty {
+  margin-top: 0;
   padding: 0;
+}
+
+.status a,
+.error a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.status a:focus-visible,
+.error a:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
 }

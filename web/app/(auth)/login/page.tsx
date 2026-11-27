@@ -1,17 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
-import { AuthForm, AuthFormRow } from "@/components/auth/AuthForm";
+import { AuthForm } from "@/components/auth/AuthForm";
 import { AuthHeading, AuthIntro } from "@/components/auth/AuthShell";
 import {
   AuthSwitchPlain,
   AuthSwitchWithPlan,
   type AuthSearchParams,
 } from "@/components/auth/plan";
-import { Checkbox, TextField } from "@/components/ui/TextField";
-import { PasswordField } from "@/components/ui/PasswordField";
+import { TextField } from "@/components/ui/TextField";
 import { BRAND_NAME } from "@/lib/brand";
-import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = {
   title: "Log in",
@@ -25,7 +22,7 @@ export default function LoginPage({ searchParams }: { searchParams: AuthSearchPa
         title="Welcome back"
         intro={<AuthIntro>Log in to place your next chart on your accounts.</AuthIntro>}
       />
-      <AuthForm label="Log in" submitLabel="Log in" google>
+      <AuthForm flow="login" label="Log in" submitLabel="Email me a code">
         <TextField
           id="email"
           name="email"
@@ -33,20 +30,9 @@ export default function LoginPage({ searchParams }: { searchParams: AuthSearchPa
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
+          hint="No password. We'll email you a 6-digit code to log in."
           required
         />
-        <PasswordField
-          id="password"
-          name="password"
-          label="Password"
-          autoComplete="current-password"
-          placeholder="Your password"
-          required
-        />
-        <AuthFormRow>
-          <Checkbox name="remember">Keep me signed in</Checkbox>
-          <Link href={ROUTES.forgotPassword}>Forgot password?</Link>
-        </AuthFormRow>
       </AuthForm>
       <Suspense fallback={<AuthSwitchPlain to="signup" />}>
         <AuthSwitchWithPlan to="signup" searchParams={searchParams} />

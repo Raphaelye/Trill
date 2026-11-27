@@ -6,7 +6,7 @@
 
 ## 1. Overview
 
-Trill is a web app that turns a TradingView chart screenshot (a Long or Short position drawn with the TradingView position tool) into live trades across the user's own MetaTrader accounts. The user picks Buy or Sell, uploads or pastes the image, reviews and edits the parsed Entry, Stop Loss (SL) and Take Profit (TP), selects which connected accounts should trade, confirms, and the system executes on each selected account using that account's own risk settings.
+Trill is a web app that turns a TradingView chart screenshot (a Long or Short position drawn with the TradingView position tool) into live trades across the user's own MetaTrader accounts. The user picks Long or Short, uploads or pastes the image, reviews and edits the parsed Entry, Stop Loss (SL) and Take Profit (TP), selects which connected accounts should trade, confirms, and the system executes on each selected account using that account's own risk settings.
 
 ## 2. Problem
 
@@ -43,7 +43,7 @@ Each user signs up, connects and manages only their own accounts.
 1. Sign up or log in.
 2. Connect one or more MT4/MT5 accounts (via MetaApi).
 3. Configure risk settings per account.
-4. Open the New Signal screen and choose the **Buy** or **Sell** tab.
+4. Open the New Signal screen and choose the **Long** or **Short** tab.
 5. Upload or paste the chart image.
 6. System parses the image and returns symbol, Entry, SL and TP.
 7. System validates the numbers against the chosen direction.
@@ -56,8 +56,9 @@ Each user signs up, connects and manages only their own accounts.
 
 ### 6.1 Authentication and user management (MVP)
 
-- Email and password plus Google sign-in.
-- Email verification and password reset.
+- Passwordless sign-up and log-in (decided 26 November 2026): a 6-digit code sent by email, or Google sign-in. Codes rather than magic links, so the user stays on the page they started on.
+- The emailed code also verifies the email address at sign-up. No passwords are stored, so there is no password reset.
+- Provided by Clerk, with Trill's own sign-up and log-in screens.
 - Session management and logout from all devices.
 - Optional two-factor authentication (strongly recommended before launch because the product can place trades).
 
@@ -65,7 +66,7 @@ Each user signs up, connects and manages only their own accounts.
 
 - Add an account: label, MT platform (MT4/MT5), login, broker server, password.
 - Password is sent to MetaApi's provisioning API; we store only the MetaApi account ID and non-secret metadata.
-- Account list shows label, broker, platform, balance, equity, currency, and connection status (Online, Connecting, Offline, Auth failed).
+- Account list shows label, broker, platform, balance, equity, currency, and connection status (Online, Connecting, Idle, Offline, Auth failed). Idle means the account was stopped on MetaApi to save cost (Section 16) and starts again when the user begins a signal; it is not an error.
 - Edit label, risk settings and symbol mapping.
 - Enable or disable an account (disabled accounts are never offered for execution).
 - Delete account (removes it from MetaApi and our records; history is retained but anonymised to the account label).
@@ -89,7 +90,7 @@ Defaults above are suggestions to validate with users, not requirements.
 
 ### 6.4 Signal input (MVP)
 
-- **Buy and Sell tabs.** Direction is set by the tab and is never inferred from the image.
+- **Long and Short tabs.** Direction is set by the tab and is never inferred from the image.
 - **Upload:** drag and drop or file picker (PNG, JPG, WebP; size limit, e.g. 10 MB).
 - **Paste:** clipboard image via paste event (Ctrl/Cmd+V), with a visible "Paste image" hint.
 - Image preview with replace and remove actions.
@@ -106,12 +107,12 @@ Defaults above are suggestions to validate with users, not requirements.
 
 Run on parse and again on every edit:
 
-- **Buy:** SL < Entry < TP. **Sell:** TP < Entry < SL.
+- **Long:** SL < Entry < TP. **Short:** TP < Entry < SL.
 - All three values are positive numbers with sensible decimal precision for the symbol.
 - Symbol is recognised and mappable on at least one connected account.
 - Prices fall within a plausible range for the symbol (compared with the current quote).
 - R:R is computed and shown; unusual values (very high or very low) show a warning, not a block.
-- Wrong-tab detection: if the numbers fit the opposite direction, show "These numbers look like a Sell. Switch tab?" with a one-click switch.
+- Wrong-tab detection: if the numbers fit the opposite direction, show "These numbers look like a Short. Switch tab?" with a one-click switch.
 
 ### 6.7 Confirmation screen (MVP)
 
@@ -134,8 +135,8 @@ Clicking Execute opens a compact dialog showing the four things most likely to b
 - Each job independently recalculates lot size and re-checks eligibility server-side at run time.
 - **Order type** is chosen from Entry relative to the current price:
   - Close to the current price (within drift tolerance): the user chooses Market or Limit on the confirmation screen.
-  - Buy with Entry below current ask: buy limit. Buy with Entry above: buy stop.
-  - Sell with Entry above current bid: sell limit. Sell with Entry below: sell stop.
+  - Long with Entry below current ask: buy limit. Long with Entry above: buy stop.
+  - Short with Entry above current bid: sell limit. Short with Entry below: sell stop.
 - SL and TP are attached to the order at placement.
 - Each execution is recorded with status, broker order ID, fill price, and any error.
 - Live per-account status in the UI: Queued, Placing, Placed (pending), Filled, Skipped (reason), Failed (reason).
@@ -282,7 +283,7 @@ Every account is evaluated twice: at preview (so the user sees reasons before cl
 - **Queue:** Redis with BullMQ for per-account jobs, retries, and idempotency.
 - **Database:** PostgreSQL.
 - **Storage:** S3-compatible bucket for images with private access via signed URLs.
-- **Parsing:** vision LLM call with a strict JSON schema.
+- **Parsing:** OpenAI vision model call with a strict JSON schema.
 - **Broker connectivity:** MetaApi (cloud MT4/MT5).
 - **Secrets and config:** managed secrets store; no broker passwords stored by us.
 - **Observability:** structured logs, error tracking, per-execution tracing.
@@ -330,6 +331,8 @@ Every account is evaluated twice: at preview (so the user sees reasons before cl
 - **Vision LLM:** small cost per image.
 - **Hosting, database, queue, storage:** modest at MVP scale.
 - Idle connected accounts still cost money, so consider a policy for unused accounts.
+- **Idle-account policy (decided 26 November 2026):** MetaApi bills an account only while it is deployed, with a 6-hour minimum each time it starts. On Free and Pro, accounts start when the user begins a signal (at most one start per allowed signal) and stop after 6 idle hours. Premium keeps accounts deployed so Execute never waits.
+- **Pricing check:** `npm run check:pricing` in `web/` costs one heavy customer per plan (2 trading sessions a day, 22 trading days, signals at the plan limit, one account) and fails if a paid plan's margin drops below 30% or a free customer costs more than $3 a month. Its MetaApi ($20 per always-on account a month) and screenshot-reading ($0.02 per signal) figures are placeholders to replace with real rates.
 
 ## 17. Risks and mitigations
 
@@ -347,7 +350,7 @@ Every account is evaluated twice: at preview (so the user sees reasons before cl
 
 1. **UI design:** screens and components (next step).
 2. **Foundations:** auth, database, account connection through MetaApi (demo accounts).
-3. **Parsing and confirmation:** upload and paste, parse, validate, edit, Buy/Sell tabs.
+3. **Parsing and confirmation:** upload and paste, parse, validate, edit, Long/Short tabs.
 4. **Risk engine and eligibility:** lot sizing, skip reasons, preview.
 5. **Execution:** queue, per-account results, retries, idempotency.
 6. **History, safety controls, hardening:** audit log, kill switch, error catalogue polish.
@@ -361,7 +364,7 @@ Screens to design first:
 2. Dashboard (accounts overview, recent signals)
 3. Connect account flow (with master-password explainer)
 4. Account settings (risk rules, symbol map)
-5. **New Signal** (Buy/Sell tabs, upload and paste zone)
+5. **New Signal** (Long/Short tabs, upload and paste zone)
 6. **Confirmation screen** (editable values, image, account checklist, totals, Execute)
 7. Final confirmation dialog
 8. Execution results (per-account status, skip and error states, retry)
@@ -374,8 +377,11 @@ Screens to design first:
 2. Default selection: decided, no account is pre-selected; the user selects the accounts to execute on.
 3. Pending orders (limit/stop) in MVP: decided. Far from the current price, a limit order is used; close to it, the user picks Market or Limit.
 4. Remember last account selection between signals? Decided: no.
-5. Pricing model: decided, tiered. Free: 2 accounts, 3 signals per week. Pro: up to 10 accounts, up to 20 signals per week. Premium: unlimited. Prices to be set during build.
+5. Pricing model: decided, tiered and priced per connected account (updated 26 November 2026). Free: 1 account, 3 signals per week. Pro: $19 per account a month, up to 10 accounts, up to 20 signals per week. Premium: $49 per account a month, unlimited accounts, 10 signals a day (fair use), accounts stay connected. Yearly billing charges 10 months for 12. Prices are provisional until MetaApi's real per-account rate replaces the placeholder (Section 16).
 6. Decided: Product name: Trill. \
 Typogrphy: IBM Plex Sans \
 Color: Silver for Background, darker silver gradient to create polished interface. \
 Accent: Muted cyan.&#32;
+
+7. Decided: direction is worded **Long / Short** everywhere (landing page, New Signal tabs, code). Broker order types keep MetaTrader's names (buy limit, sell stop, and so on).
+8. Decided: Terms of Service and Privacy Policy are separate pages (`/terms`, `/privacy`), published as drafts until legal review (Section 13).

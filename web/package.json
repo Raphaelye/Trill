@@ -8,9 +8,11 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "check:pricing": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-plan-margins.mjs",
     "shoot": "node scripts/shoot-scenes.mjs"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.10.10",
     "@gsap/react": "^2.1.2",
     "@hugeicons/core-free-icons": "^4.4.0",
     "@hugeicons/react": "^1.1.10",

@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "skills": {
+    "clerk": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk/SKILL.md",
+      "computedHash": "f1d40a6737318e1e9f247d0c15ecb1249afb26341afcdde517e34337723287e6"
+    },
+    "clerk-backend-api": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-backend-api/SKILL.md",
+      "computedHash": "9ee9a2c33cc481b01e89b1b91b4b6d210b207927353d87d6858dc96f39a23527"
+    },
+    "clerk-billing": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-billing/SKILL.md",
+      "computedHash": "c0d175b12dc1757e6e7a41afa1bf5d5194c53cce7030aaedeebbf11f0b45cd83"
+    },
+    "clerk-cli": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-cli/SKILL.md",
+      "computedHash": "07301cc5c51149319c570fe03190295ddf559adcde445316bc240c03ee3aaae2"
+    },
+    "clerk-custom-ui": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-custom-ui/SKILL.md",
+      "computedHash": "03296c405eb47cea2896d34f2160d18e9abd4694090b01c6428e97d9e4dd6165"
+    },
+    "clerk-migrate": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-migrate/SKILL.md",
+      "computedHash": "7f07fbea9b7592b6a96b2d459c2a13105435ca8d5f0ad899cf72ce19bb99e3fc"
+    },
+    "clerk-nextjs-patterns": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-nextjs-patterns/SKILL.md",
+      "computedHash": "5775102acceae0b132c1818a51147623da645880aa27ee2d9e3aa2a6358af357"
+    },
+    "clerk-setup": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-setup/SKILL.md",
+      "computedHash": "cc1735ea082f7fed9a14bae11ed89650e42f5b34d21b05c34f048b67852d064c"
+    },
+    "clerk-webhooks": {
+      "source": "clerk/skills",
+      "commit": "0a5a49e6fe3d57c34d307a17e0f711ccd63fb409",
+      "sourceType": "github",
+      "skillPath": "skills/clerk-webhooks/SKILL.md",
+      "computedHash": "b50cef6155462607f633da76c99f761a80eeae52819c6ba0b4ce0293561f165f"
+    },
+    "next-bundle-optimizer": {
+      "source": "vercel/next.js",
+      "commit": "a6079ff2a625398e331da66e9e0877ad6030460c",
+      "sourceType": "github",
+      "skillPath": "skills/next-bundle-optimizer/SKILL.md",
+      "computedHash": "2a2d38e9ba5476f6eef7a86cc1531801b454fdcd5ee8b96745973e01b5d25397"
+    },
+    "next-cache-components-adoption": {
+      "source": "vercel/next.js",
+      "commit": "a6079ff2a625398e331da66e9e0877ad6030460c",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-adoption/SKILL.md",
+      "computedHash": "b333bc19058f17f2b05a338b229dba76c6fe2432e4943c6995ca8777f7074daf"
+    },
+    "next-cache-components-optimizer": {
+      "source": "vercel/next.js",
+      "commit": "a6079ff2a625398e331da66e9e0877ad6030460c",
+      "sourceType": "github",
+      "skillPath": "skills/next-cache-components-optimizer/SKILL.md",
+      "computedHash": "670308a86f302a19ad68eb1da02d8bd033d9824e0e5020c582383b4ebd41107a"
+    },
+    "next-dev-loop": {
+      "source": "vercel/next.js",
+      "commit": "a6079ff2a625398e331da66e9e0877ad6030460c",
+      "sourceType": "github",
+      "skillPath": "skills/next-dev-loop/SKILL.md",
+      "computedHash": "abe7b5e77b26f95ab21304b10ce1003a41e4e75b601505d76c8a0294e33a450d"
+    },
+    "next-partial-prefetching-adoption": {
+      "source": "vercel/next.js",
+      "commit": "a6079ff2a625398e331da66e9e0877ad6030460c",
+      "sourceType": "github",
+      "skillPath": "skills/next-partial-prefetching-adoption/SKILL.md",
+      "computedHash": "846465406dbe131257bfeba359e9966973a63c19b732cc5551f630851a9435cc"
+    },
+    "next-partial-prefetching-optimizer": {
+      "source": "vercel/next.js",
+      "commit": "a6079ff2a625398e331da66e9e0877ad6030460c",
+      "sourceType": "github",
+      "skillPath": "skills/next-partial-prefetching-optimizer/SKILL.md",
+      "computedHash": "c14905fe96b7cae2af2d359edbfa6f07cc1fae5ff94709ed58092834677dc24d"
+    }
+  }
+}

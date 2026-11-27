@@ -87,8 +87,9 @@ export const TERMS = {
                 {PLANS[id].name}
               </span>
             ))}{" "}
-            plans differ by how many accounts you can connect and how many signals you can send. When
-            you reach a limit, nothing is sent to your accounts.
+            plans differ by how many accounts you can connect, how many signals you can send, and
+            whether your accounts stay connected between signals. Paid plans are billed per connected
+            account. When you reach a limit, nothing is sent to your accounts.
           </p>
           <p>
             Prices, billing and refunds: <mark>[to be completed before paid plans launch]</mark>.

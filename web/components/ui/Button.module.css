@@ -27,12 +27,22 @@
   outline-offset: 3px;
 }
 
+/* While a request is in flight (auth forms): visibly paused, no press feedback. */
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.button:disabled:active {
+  transform: none;
+}
+
 .primary {
   background: var(--trill-cyan);
   color: var(--trill-ink);
 }
 
-.primary:hover {
+.primary:hover:not(:disabled) {
   background: var(--trill-cyan-hover);
 }
 
@@ -41,7 +51,7 @@
   color: var(--trill-ink);
 }
 
-.secondary:hover {
+.secondary:hover:not(:disabled) {
   background: var(--trill-field-hover);
 }
 

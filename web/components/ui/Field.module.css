@@ -9,10 +9,6 @@
   font-weight: 500;
 }
 
-.control {
-  position: relative;
-}
-
 /* Pill fields: a tone step from the white card, no outline at rest. */
 .input {
   width: 100%;
@@ -44,37 +40,6 @@
   box-shadow: /* taste-skill-ignore */
     inset 0 0 0 1px var(--trill-control-line),
     0 0 0 3px var(--trill-cyan-ring);
-}
-
-/* Room for the show/hide button. */
-.withAction {
-  padding-right: 60px;
-}
-
-.action {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  color: var(--trill-grey-headline);
-  transform: translateY(-50%);
-  transition:
-    color 160ms ease-out,
-    background-color 160ms ease-out;
-}
-
-.action:hover {
-  color: var(--trill-ink);
-  background: rgb(11 26 32 / 0.06);
-}
-
-.action:focus-visible {
-  outline: 2px solid var(--trill-focus);
-  outline-offset: 0;
 }
 
 .hint {

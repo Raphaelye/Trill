@@ -11,7 +11,7 @@ import s from "./AuthShell.module.css";
 const CAPTIONS = ["Paste your chart.", "Check the numbers.", "Execute on your accounts."] as const;
 
 /**
- * Frame for log in, sign up and password reset (app/(auth)/layout.tsx), after the moodboard's
+ * Frame for log in, sign up and the Google return page (app/(auth)/layout.tsx), after the moodboard's
  * "auth design" reference: the glass-candle scene fills the page on the brand's silver
  * gradient, and the form card floats on the right. Below 1024px only the form shows.
  * Being a layout, it stays mounted between the auth pages, so the scene doesn't restart.

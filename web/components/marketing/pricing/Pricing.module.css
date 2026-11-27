@@ -41,12 +41,6 @@
   color: var(--trill-grey-headline);
 }
 
-.limitFeature {
-  font-family: var(--trill-mono), "IBM Plex Mono", monospace;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums lining-nums;
-}
-
 .introduction {
   max-width: 75ch;
   margin: 20px auto 0;
@@ -54,6 +48,61 @@
   font-size: clamp(17px, 1.45vw, 20px);
   line-height: 1.55;
   text-wrap: pretty;
+}
+
+.billing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+/* Two equal columns, so the indicator slides by exactly its own width. */
+.billingTrack {
+  --pad: 4px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: var(--pad);
+  background: var(--trill-white);
+  border-radius: 999px;
+}
+
+.billingIndicator {
+  position: absolute;
+  top: var(--pad);
+  bottom: var(--pad);
+  left: var(--pad);
+  width: calc(50% - var(--pad));
+  background: var(--trill-cyan);
+  border-radius: 999px;
+  /* The hero Long | Short toggle's spring (stiffness 180, damping 20). */
+  transition: transform 550ms
+    linear(0, 0.03, 0.106, 0.209, 0.323, 0.439, 0.549, 0.649, 0.737, 0.811, 0.872, 0.92, 0.958, 0.985, 1.005, 1.017, 1.025, 1.029, 1.03, 1.029, 1.026, 1.023, 1.02, 1.016, 1.013, 1.01, 1.008, 1.005, 1);
+}
+
+.billingTrack[data-active="year"] .billingIndicator {
+  transform: translateX(100%);
+}
+
+.billingOption {
+  position: relative;
+  min-width: 112px;
+  height: 44px;
+  padding: 0 22px;
+  color: var(--pricing-ink);
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 44px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.billingOption:focus-visible {
+  outline: 3px solid var(--pricing-ink);
+  outline-offset: 2px;
 }
 
 .cards {
@@ -115,7 +164,8 @@
   letter-spacing: -0.025em;
 }
 
-.highlightLabel {
+.highlightLabel,
+.billingSaving {
   max-width: 160px;
   padding: 8px 12px;
   color: var(--pricing-ink);
@@ -439,6 +489,12 @@
   }
 }
 
+@media (hover: hover) {
+  .billingOption[aria-pressed="false"]:hover {
+    color: var(--pricing-cyan-ink);
+  }
+}
+
 @media (max-width: 1099px) {
   .stage {
     padding-right: clamp(20px, 4vw, 44px);
@@ -622,6 +678,7 @@
   .card,
   .cta,
   .closingCta,
+  .billingIndicator,
   .plus::before,
   .plus::after,
   .answer {

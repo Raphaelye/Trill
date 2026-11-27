@@ -1,0 +1,11 @@
+# Design-inspector output (screenshots and report.json), regenerated on every run.
+# Already-tracked files stay tracked until removed from the index:
+#   git rm -r --cached .taste-skill/inspect
+.taste-skill/inspect/
+
+# Local agent skills and Claude Code settings (settings.local.json is machine-specific).
+.agents/
+.claude/
+
+# Design reference images, kept locally.
+web/Moodboard/

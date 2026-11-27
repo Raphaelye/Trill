@@ -8,7 +8,8 @@ export const ROUTES = {
 
   login: "/login",
   signup: "/signup",
-  forgotPassword: "/forgot-password",
+  /** Google sends people back here to finish signing in (Clerk SSO callback). */
+  ssoCallback: "/sso-callback",
 
   dashboard: "/dashboard",
   accounts: "/accounts",

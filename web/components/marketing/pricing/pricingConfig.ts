@@ -1,4 +1,4 @@
-import type { PlanId } from "@/lib/domain/plans";
+import type { BillingInterval, PlanId } from "@/lib/domain/plans";
 
 /**
  * How the pricing section presents the plans. The plans themselves (names, limits, prices)
@@ -7,8 +7,9 @@ import type { PlanId } from "@/lib/domain/plans";
 export const pricingConfig = {
   currency: "USD",
   billing: {
-    monthly: true,
-    annualToggle: false,
+    /** Shows the Monthly / Yearly switch. Off means monthly prices only. */
+    yearlyToggle: true,
+    defaultInterval: "month" satisfies BillingInterval,
   },
   /** The plan card that gets the accent and the highlight label. */
   highlight: "pro" satisfies PlanId,
@@ -29,11 +30,17 @@ export const PRICING_CONTENT = {
       { text: "Upgrade when you add accounts.", muted: true },
     ],
     introduction:
-      "Every plan includes the full flow: paste a chart, check the numbers, choose accounts, execute. Plans differ only by how many accounts you connect and how many signals you send.",
+      "Every plan includes the full flow: paste a chart, check the numbers, choose accounts, execute. Paid plans are priced per connected account, so you pay only for the accounts you trade.",
+  },
+  billing: {
+    label: "Billing period",
+    month: "Monthly",
+    year: "Yearly",
+    yearlySaving: "{count} months free",
   },
   plans: {
     free: {
-      description: "Try the full flow on a couple of accounts.",
+      description: "Try the full flow on one account.",
       cta: "Get started",
     },
     pro: {
@@ -42,17 +49,21 @@ export const PRICING_CONTENT = {
       highlightLabel: "Best for multiple accounts",
     },
     premium: {
-      description: "For traders with no limits to plan around.",
+      description: "For traders who want every account ready to execute.",
       cta: "Get Premium",
     },
   },
   price: {
     comingSoon: "Pricing coming soon",
     forever: "forever",
-    perMonth: "per month",
+    perAccount: {
+      month: "per account a month",
+      year: "per account a year",
+    },
     waitlistCta: "Join the waitlist",
   },
   features: {
+    connectOne: "Connect 1 account",
     connectUpTo: "Connect up to {count} accounts",
     unlimitedAccounts: "Unlimited accounts",
     signals: "{count} signals",
@@ -63,6 +74,7 @@ export const PRICING_CONTENT = {
     editableNumbers: "Editable numbers before you execute",
     accountRisk: "Per-account risk settings",
     executionAnalytics: "Execution history and analytics",
+    alwaysConnected: "Accounts stay connected between signals",
     notIncluded: "Not included",
     everythingIn: "Everything in {plan}",
   },
@@ -70,6 +82,7 @@ export const PRICING_CONTENT = {
     caption: "Compare plans",
     connectedAccounts: "Connected accounts",
     signals: "Signals",
+    alwaysConnected: "Accounts stay connected between signals",
     tabsAndUpload: "Long and Short tabs, paste or upload",
     editableSelection: "Editable numbers and account selection",
     accountRisk: "Per-account risk settings",
@@ -88,6 +101,21 @@ export const PRICING_CONTENT = {
       question: "What happens when I reach my limit?",
       answer:
         "You will see a message with the option to upgrade. Nothing is sent to your accounts when a limit is reached.",
+    },
+    perAccount: {
+      question: "Why is pricing per account?",
+      answer:
+        "Each account you connect runs on MetaApi's servers, which charge for every account. Paying per account means you pay only for the accounts you connect.",
+    },
+    connection: {
+      question: "Why do my accounts take a moment to connect?",
+      answer:
+        "On Free and Pro, your accounts disconnect after {hours} idle hours and reconnect when you start a signal, usually while your chart is being read. On Premium they stay connected, so Execute is ready straight away.",
+    },
+    yearly: {
+      question: "How does yearly billing work?",
+      answer:
+        "You pay for {months} months and get 12. Yearly prices are per connected account, like monthly ones.",
     },
     planChanges: {
       question: "Can I change plans later?",

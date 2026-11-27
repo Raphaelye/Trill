@@ -112,3 +112,24 @@
   outline: 2px solid var(--trill-focus);
   outline-offset: 2px;
 }
+
+.signOut {
+  flex: none;
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.signOut:hover {
+  background: var(--trill-field-hover);
+}
+
+.signOut:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}

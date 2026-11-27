@@ -11,7 +11,6 @@ import {
   type AuthSearchParams,
 } from "@/components/auth/plan";
 import { Checkbox, TextField } from "@/components/ui/TextField";
-import { PasswordField } from "@/components/ui/PasswordField";
 import { BRAND_NAME } from "@/lib/brand";
 import { ROUTES } from "@/lib/routes";
 
@@ -31,7 +30,7 @@ export default function SignupPage({ searchParams }: { searchParams: AuthSearchP
           </Suspense>
         }
       />
-      <AuthForm label="Create account" submitLabel="Create account" google>
+      <AuthForm flow="signup" label="Create account" submitLabel="Create account">
         <TextField
           id="name"
           name="name"
@@ -47,16 +46,7 @@ export default function SignupPage({ searchParams }: { searchParams: AuthSearchP
           type="email"
           autoComplete="email"
           placeholder="you@example.com"
-          required
-        />
-        <PasswordField
-          id="password"
-          name="password"
-          label="Password"
-          autoComplete="new-password"
-          placeholder="Create a password"
-          hint="At least 8 characters."
-          minLength={8}
+          hint="No password. We'll email you a 6-digit code to confirm it."
           required
         />
         <Checkbox name="terms" required>

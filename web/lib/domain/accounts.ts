@@ -5,7 +5,11 @@
  */
 export type Platform = "mt4" | "mt5";
 
-export type ConnectionStatus = "online" | "connecting" | "offline" | "auth_failed";
+/**
+ * "idle": stopped on MetaApi to save cost (plans with on-demand connection, lib/domain/plans.ts).
+ * It starts again when the user begins a signal, so it is not a problem state like "offline".
+ */
+export type ConnectionStatus = "online" | "connecting" | "idle" | "offline" | "auth_failed";
 
 export interface RiskSettings {
   /** Percent of balance lost if the stop loss is hit. Fixed per account, not per signal (§20.1). */

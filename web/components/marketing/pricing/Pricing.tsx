@@ -4,8 +4,12 @@ import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
 import {
+  IDLE_DISCONNECT_HOURS,
+  MONTHS_CHARGED_PER_YEAR,
   PLAN_IDS,
   PLANS,
+  pricePerAccountFor,
+  type BillingInterval,
   type PlanId,
   type PlanFeature as PlanFeatureId,
   type PlanLimit,
@@ -26,16 +30,18 @@ type LimitRow = {
   label: string;
 };
 
-type ComparisonRow = LimitRow | FeatureRow;
-
-type PlanFeature = {
+/** Ticked where the plan keeps accounts deployed between signals (Plan.connection). */
+type ConnectionRow = {
+  kind: "connection";
   label: string;
-  limit: boolean;
 };
+
+type ComparisonRow = LimitRow | ConnectionRow | FeatureRow;
 
 const COMPARISON_ROWS: readonly ComparisonRow[] = [
   { kind: "accounts", label: PRICING_CONTENT.table.connectedAccounts },
   { kind: "signals", label: PRICING_CONTENT.table.signals },
+  { kind: "connection", label: PRICING_CONTENT.table.alwaysConnected },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.tabsAndUpload },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.editableSelection },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.accountRisk },
@@ -55,12 +61,17 @@ const CURRENCY_FORMATTER = new Intl.NumberFormat("en-US", {
 
 function formatAccountLimit(limit: PlanLimit): string {
   if (limit === "unlimited") return PRICING_CONTENT.features.unlimitedAccounts;
+  if (limit === 1) return PRICING_CONTENT.features.connectOne;
   return PRICING_CONTENT.features.connectUpTo.replace("{count}", String(limit));
 }
 
 function planHasFeature(planId: PlanId, feature: PlanFeatureId): boolean {
   const includedFeatures: readonly PlanFeatureId[] = PLANS[planId].features;
   return includedFeatures.includes(feature);
+}
+
+function staysConnected(planId: PlanId): boolean {
+  return PLANS[planId].connection === "always-on";
 }
 
 function formatSignalLimit(
@@ -78,39 +89,40 @@ function formatSignalLimit(
     : count;
 }
 
-function getPlanFeatures(planId: PlanId): PlanFeature[] {
+/**
+ * A card's benefit list. Free lists its limits, then the core flow. A paid plan starts
+ * with "Everything in <previous plan>", then only what it adds: its own limits and any
+ * feature the previous plan lacks.
+ */
+function getPlanFeatures(planId: PlanId): string[] {
   const plan = PLANS[planId];
-  const features = [
-    { label: formatAccountLimit(plan.limits.accounts), limit: true },
-    {
-      label: formatSignalLimit(plan.limits.signals, plan.limits.signalPeriod, planId === "free"),
-      limit: true,
-    },
+  const limits = [
+    formatAccountLimit(plan.limits.accounts),
+    formatSignalLimit(plan.limits.signals, plan.limits.signalPeriod, planId === "free"),
   ];
 
   if (planId === "free") {
-    features.push(
-      { label: PRICING_CONTENT.features.tabsAndUpload, limit: false },
-      { label: PRICING_CONTENT.features.editableNumbers, limit: false },
-      { label: PRICING_CONTENT.features.accountRisk, limit: false },
-    );
-  } else {
-    const previousPlan: PlanId = planId === "pro" ? "free" : "pro";
-    features.push(
-      {
-        label: PRICING_CONTENT.features.everythingIn.replace(
-          "{plan}",
-          PLANS[previousPlan].name,
-        ),
-        limit: false,
-      },
-    );
-    if (planId === "pro" && planHasFeature(planId, "executionAnalytics")) {
-      features.push({
-        label: PRICING_CONTENT.features.executionAnalytics,
-        limit: false,
-      });
-    }
+    return [
+      ...limits,
+      PRICING_CONTENT.features.tabsAndUpload,
+      PRICING_CONTENT.features.editableNumbers,
+      PRICING_CONTENT.features.accountRisk,
+    ];
+  }
+
+  const previousPlan: PlanId = planId === "pro" ? "free" : "pro";
+  const features = [
+    PRICING_CONTENT.features.everythingIn.replace("{plan}", PLANS[previousPlan].name),
+    ...limits,
+  ];
+  if (
+    planHasFeature(planId, "executionAnalytics") &&
+    !planHasFeature(previousPlan, "executionAnalytics")
+  ) {
+    features.push(PRICING_CONTENT.features.executionAnalytics);
+  }
+  if (staysConnected(planId) && !staysConnected(previousPlan)) {
+    features.push(PRICING_CONTENT.features.alwaysConnected);
   }
   return features;
 }
@@ -147,10 +159,10 @@ function getCenteredPlan(track: HTMLElement): PlanId | null {
   return PLAN_IDS.find((planId) => planId === closest) ?? null;
 }
 
-function PricingCard({ planId }: { planId: PlanId }) {
+function PricingCard({ planId, interval }: { planId: PlanId; interval: BillingInterval }) {
   const plan = PLANS[planId];
   const copy = PRICING_CONTENT.plans[planId];
-  const price = pricingConfig.billing.monthly ? plan.monthlyPrice : null;
+  const price = pricePerAccountFor(plan, interval);
   const isWaitlist = price === null;
   const ariaLabel = template(PRICING_CONTENT.accessibility.actionWithPlan, {
     action: isWaitlist ? PRICING_CONTENT.price.waitlistCta : copy.cta,
@@ -183,8 +195,8 @@ function PricingCard({ planId }: { planId: PlanId }) {
             <p className={s.priceNote}>
               {planId === "free" && pricingConfig.limitsEnforced
                 ? PRICING_CONTENT.price.forever
-                : pricingConfig.billing.monthly && price > 0
-                  ? PRICING_CONTENT.price.perMonth
+                : price > 0
+                  ? PRICING_CONTENT.price.perAccount[interval]
                   : ""}
             </p>
           </>
@@ -200,13 +212,60 @@ function PricingCard({ planId }: { planId: PlanId }) {
       <div className={s.divider} aria-hidden="true" />
       <ul className={s.featureList}>
         {planFeatures.map((feature) => (
-          <li key={feature.label}>
+          <li key={feature}>
             <CheckIcon />
-            <span className={feature.limit ? s.limitFeature : undefined}>{feature.label}</span>
+            <span>{feature}</span>
           </li>
         ))}
       </ul>
     </article>
+  );
+}
+
+const BILLING_OPTIONS: ReadonlyArray<{ value: BillingInterval; label: string }> = [
+  { value: "month", label: PRICING_CONTENT.billing.month },
+  { value: "year", label: PRICING_CONTENT.billing.year },
+];
+
+/**
+ * Monthly | Yearly segmented control, built like the hero's Long | Short toggle: real buttons
+ * with aria-pressed, and a cyan indicator that slides on the same spring. The cards' price
+ * blocks are aria-live, so the new prices are announced.
+ */
+function BillingToggle({
+  interval,
+  onChange,
+}: {
+  interval: BillingInterval;
+  onChange: (interval: BillingInterval) => void;
+}) {
+  return (
+    <div className={s.billing}>
+      <div
+        className={s.billingTrack}
+        role="group"
+        aria-label={PRICING_CONTENT.billing.label}
+        data-active={interval}
+      >
+        <span className={s.billingIndicator} aria-hidden="true" />
+        {BILLING_OPTIONS.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            className={s.billingOption}
+            aria-pressed={interval === option.value}
+            onClick={() => onChange(option.value)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <span className={s.billingSaving}>
+        {template(PRICING_CONTENT.billing.yearlySaving, {
+          count: String(12 - MONTHS_CHARGED_PER_YEAR),
+        })}
+      </span>
+    </div>
   );
 }
 
@@ -241,29 +300,25 @@ function ComparisonTable() {
           {COMPARISON_ROWS.map((row) => (
             <tr key={row.label}>
               <th scope="row">{row.label}</th>
-              {PLAN_IDS.map((id) => (
-                <td
-                  key={id}
-                  className={
-                    row.kind === "feature" && planHasFeature(id, row.feature)
-                      ? s.includedCell
-                      : undefined
-                  }
-                >
-                  {row.kind === "feature" ? (
-                    planHasFeature(id, row.feature) ? (
+              {PLAN_IDS.map((id) => {
+                if (row.kind === "accounts" || row.kind === "signals") {
+                  return <td key={id}>{formatTableLimit(id, row.kind)}</td>;
+                }
+                const included =
+                  row.kind === "feature" ? planHasFeature(id, row.feature) : staysConnected(id);
+                return (
+                  <td key={id} className={included ? s.includedCell : undefined}>
+                    {included ? (
                       <span className={s.includedMark}>
                         <CheckIcon />
                         <span className="sr-only">{PRICING_CONTENT.table.included}</span>
                       </span>
                     ) : (
                       PRICING_CONTENT.features.notIncluded
-                    )
-                  ) : (
-                    formatTableLimit(id, row.kind)
-                  )}
-                </td>
-              ))}
+                    )}
+                  </td>
+                );
+              })}
             </tr>
           ))}
         </tbody>
@@ -293,6 +348,29 @@ function getFaqItems(): FaqItem[] {
       question: PRICING_CONTENT.faq.limit.question,
       answer: PRICING_CONTENT.faq.limit.answer,
     },
+    {
+      id: "per-account",
+      question: PRICING_CONTENT.faq.perAccount.question,
+      answer: PRICING_CONTENT.faq.perAccount.answer,
+    },
+    {
+      id: "connection",
+      question: PRICING_CONTENT.faq.connection.question,
+      answer: template(PRICING_CONTENT.faq.connection.answer, {
+        hours: String(IDLE_DISCONNECT_HOURS),
+      }),
+    },
+    ...(pricingConfig.billing.yearlyToggle
+      ? [
+          {
+            id: "yearly",
+            question: PRICING_CONTENT.faq.yearly.question,
+            answer: template(PRICING_CONTENT.faq.yearly.answer, {
+              months: String(MONTHS_CHARGED_PER_YEAR),
+            }),
+          },
+        ]
+      : []),
     {
       id: "broker-password",
       question: `${PRICING_CONTENT.faq.brokerPassword.questionStart}${BRAND_NAME}${PRICING_CONTENT.faq.brokerPassword.questionEnd}`,
@@ -386,6 +464,9 @@ export function Pricing() {
   const rootRef = useRef<HTMLElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
   const [activePlan, setActivePlan] = useState<PlanId>("free");
+  const [billingInterval, setBillingInterval] = useState<BillingInterval>(
+    pricingConfig.billing.defaultInterval,
+  );
 
   function showPlan(planId: PlanId) {
     const track = cardsRef.current;
@@ -475,6 +556,9 @@ export function Pricing() {
             ))}
           </h2>
           <p className={s.introduction}>{PRICING_CONTENT.section.introduction}</p>
+          {pricingConfig.billing.yearlyToggle && (
+            <BillingToggle interval={billingInterval} onChange={setBillingInterval} />
+          )}
         </header>
         <div
           ref={cardsRef}
@@ -499,7 +583,9 @@ export function Pricing() {
             if (selected) setActivePlan(selected);
           }}
         >
-          {PLAN_IDS.map((planId) => <PricingCard key={planId} planId={planId} />)}
+          {PLAN_IDS.map((planId) => (
+            <PricingCard key={planId} planId={planId} interval={billingInterval} />
+          ))}
         </div>
         {/* Carousel dots, under the cards. Shown only on phones, where the cards swipe. */}
         <div

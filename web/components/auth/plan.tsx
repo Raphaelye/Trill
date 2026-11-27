@@ -1,4 +1,4 @@
-import { PLANS, isPlanId, type PlanId } from "@/lib/domain/plans";
+import { DEFAULT_PLAN_ID, PLANS, isPlanId, type PlanId } from "@/lib/domain/plans";
 import { BRAND_NAME } from "@/lib/brand";
 import { authHref } from "@/lib/routes";
 import { AuthIntro, AuthSwitch } from "./AuthShell";
@@ -12,20 +12,27 @@ async function readPlan(searchParams: AuthSearchParams): Promise<PlanId | undefi
 }
 
 /**
- * Sign-up intro naming the plan picked on the pricing section (?plan=pro). Reading search
+ * Sign-up intro naming the plan: the one picked on the pricing section (?plan=pro), or the
+ * Free plan when none was picked (nav "Get started", pricing's closing CTA). Reading search
  * params is request-time data, so pages render this inside <Suspense> with SignupIntro as fallback.
  */
 export async function SignupIntroWithPlan({ searchParams }: { searchParams: AuthSearchParams }) {
   const planId = await readPlan(searchParams);
-  return <SignupIntro planName={planId ? PLANS[planId].name : undefined} />;
+  return <SignupIntro plan={planId ? { id: planId, picked: true } : { id: DEFAULT_PLAN_ID, picked: false }} />;
 }
 
-export function SignupIntro({ planName }: { planName?: string }) {
+/** Without `plan` (the prerendered fallback) it leaves the plan out rather than guess. */
+export function SignupIntro({ plan }: { plan?: { id: PlanId; picked: boolean } }) {
+  const name = plan ? PLANS[plan.id].name : null;
   return (
     <AuthIntro>
-      {planName ? (
+      {name && plan?.picked ? (
         <>
-          You picked the <strong>{planName}</strong> plan.{" "}
+          You picked the <strong>{name}</strong> plan.{" "}
+        </>
+      ) : name ? (
+        <>
+          You&apos;re starting on the <strong>{name}</strong> plan.{" "}
         </>
       ) : null}
       Connect your MT4 or MT5 accounts after this step.
