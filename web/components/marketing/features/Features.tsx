@@ -53,21 +53,21 @@ type FeatureId = (typeof FEATURES)[number]["id"];
  * Sample trade, the same one the hero shows: XAUUSD 2H Short, Entry 3,928.58, SL 3,947.56,
  * TP 3,785.22. The stop is 18.98 away, so one lot (100 oz) risks $1,898. Each account's lot
  * size is its risk ÷ $1,898, rounded down, and its risk amount is lots × $1,898.
- * Account names and balances are sample content.
+ * Account names and balances are sample content, the same accounts as lib/app-data/sample.ts.
  */
 const ACCOUNTS = [
-  { name: "Alpha", balance: "$100,000", riskPct: "0.5%", lots: "0.26", risk: "$493", selected: true },
-  { name: "Bravo", balance: "$25,000", riskPct: "1%", lots: "0.13", risk: "$247", selected: true },
-  { name: "Charlie", balance: "$10,000", riskPct: "1%", lots: "0.05", risk: "$95", selected: false },
+  { name: "FTMO Challenge", balance: "$100,000", riskPct: "0.5%", lots: "0.26", risk: "$493", selected: true },
+  { name: "Exness Live", balance: "$25,000", riskPct: "1%", lots: "0.13", risk: "$247", selected: true },
+  { name: "IC Markets Raw", balance: "$10,000", riskPct: "1%", lots: "0.05", risk: "$95", selected: false },
 ] as const;
 
 const SELECTED_TOTAL_RISK = "$740";
 
 const AVAILABILITY = [
-  { name: "Alpha", reason: "Ready to trade", ready: true },
-  { name: "Delta", reason: "Offline. Reconnect it in Accounts", ready: false },
-  { name: "Echo", reason: "Daily loss limit reached", ready: false },
-  { name: "Foxtrot", reason: "XAUUSD not found. Set a symbol map", ready: false },
+  { name: "FTMO Challenge", reason: "Ready to trade", ready: true },
+  { name: "Pepperstone Razor", reason: "Offline. Reconnect it in Accounts", ready: false },
+  { name: "FundedNext 50K", reason: "Daily loss limit reached", ready: false },
+  { name: "Vantage Live", reason: "XAUUSD not found. Set a symbol map", ready: false },
 ] as const;
 
 function Odometer({ value }: { value: string }) {
@@ -304,14 +304,14 @@ function Artwork({ id }: { id: FeatureId }) {
           <p className={s.caption}>This signal · XAUUSD Short</p>
           <div className={`${s.tile} ${s.resultRow}`}>
             <span className={s.rowText}>
-              <strong>Alpha</strong>
+              <strong>FTMO Challenge</strong>
               <span>Sold 0.26 at 3,928.10 · 09:41:03</span>
             </span>
             <span className={`${s.tag} ${s.tagOn}`}>Filled</span>
           </div>
           <div className={`${s.tile} ${s.resultRow}`}>
             <span className={s.rowText}>
-              <strong>Bravo</strong>
+              <strong>Exness Live</strong>
               <span>Sell 0.13 at market · 09:41:04</span>
             </span>
             <span className={s.steps}>

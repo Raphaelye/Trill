@@ -1,0 +1,42 @@
+.region {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 40;
+  width: min(440px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Floats over the page, so it carries the float shadow. */
+.notice {
+  padding: 14px 20px;
+  border-radius: 20px;
+  background: var(--trill-ink);
+  color: var(--trill-white);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: var(--trill-float-shadow);
+  animation: notice-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes notice-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Above the phone tab bar. */
+@media (max-width: 899px) {
+  .region {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .notice {
+    animation: none;
+  }
+}

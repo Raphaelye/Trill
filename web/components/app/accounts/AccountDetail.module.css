@@ -1,0 +1,382 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Desktop: the status sits right after the line it describes; phones spread them (PhoneAccount). */
+.metaRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+}
+
+.kebab {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  transition: background-color 160ms ease-out;
+}
+
+.kebab:hover {
+  background: var(--trill-field);
+}
+
+.kebab:focus-visible,
+.tab:focus-visible,
+.addButton:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+/* A segmented control as wide as its options; full width only on phones. */
+.tabs {
+  align-self: flex-start;
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--trill-white);
+}
+
+.tab {
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  color: var(--trill-meta);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.tab:hover {
+  color: var(--trill-ink);
+}
+
+.tab[aria-pressed="true"] {
+  background: var(--trill-silver);
+  color: var(--trill-ink);
+}
+
+.overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--trill-white);
+}
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+}
+
+.figures div {
+  display: grid;
+  gap: 2px;
+}
+
+.figures dt {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.figures dd {
+  font-family: var(--trill-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.idle {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+  font-size: 14px;
+}
+
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--trill-rule);
+  font-size: 14px;
+}
+
+.limitRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.limitRow dt {
+  color: var(--trill-meta);
+}
+
+.limitRow dd {
+  font-weight: 500;
+}
+
+.problem {
+  color: var(--trill-stop-text);
+}
+
+.recentCard {
+  gap: 2px;
+  padding: 16px 20px 6px;
+}
+
+.cardTitle {
+  padding-bottom: 4px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.recent {
+  list-style: none;
+}
+
+.recentRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 10px 0;
+  border-top: 1px solid var(--trill-rule);
+}
+
+.recentRow:first-child {
+  border-top-color: transparent;
+}
+
+.recentMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.recentTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.rowLink {
+  color: var(--trill-ink);
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0 -10px;
+  border-radius: 14px;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.rowLink:focus-visible::after {
+  outline: 2px solid var(--trill-focus);
+}
+
+.recentRow:hover {
+  background: #f7f8f9;
+}
+
+.recentOrder,
+.recentWhen {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.recentWhen {
+  font-size: 12px;
+}
+
+.recentEnd {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.narrow {
+  width: min(100%, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.listCard {
+  list-style: none;
+  padding: 2px 16px;
+  border-radius: 24px;
+  background: var(--trill-white);
+}
+
+.listCard li + li {
+  border-top: 1px solid var(--trill-rule);
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  color: var(--trill-ink);
+  font-size: 15px;
+  text-align: left;
+}
+
+.listRow:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.listLabel {
+  flex: 1 1 auto;
+}
+
+.listValue {
+  font-weight: 500;
+}
+
+.chevron {
+  flex: none;
+  color: var(--trill-icon-muted);
+}
+
+.mono {
+  font-family: var(--trill-mono);
+}
+
+.symbolOurs,
+.symbolBroker {
+  flex: 1 1 0;
+}
+
+.symbolBroker {
+  text-align: right;
+  font-weight: 500;
+}
+
+.addButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.addButton:hover {
+  background: #f7f8f9;
+}
+
+.note {
+  padding: 0 4px;
+  color: var(--trill-muted-on-silver);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.recentCard .note {
+  padding: 10px 0 14px;
+  color: var(--trill-meta);
+}
+
+.emptyBox {
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--trill-white);
+  color: var(--trill-body-muted);
+  font-size: 15px;
+}
+
+@media (max-width: 899px) {
+  .page {
+    gap: 12px;
+  }
+
+  .metaRow {
+    justify-content: space-between;
+    padding: 0 4px;
+  }
+
+  .meta {
+    font-size: 14px;
+  }
+
+  .kebab {
+    background: var(--trill-field);
+  }
+
+  .tabs {
+    align-self: stretch;
+  }
+
+  .tab {
+    flex: 1 1 0;
+    padding: 0 8px;
+  }
+
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .recentCard {
+    padding: 6px 16px;
+  }
+
+  .cardTitle {
+    padding: 10px 0 2px;
+  }
+}

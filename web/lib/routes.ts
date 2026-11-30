@@ -17,6 +17,10 @@ export const ROUTES = {
   newSignal: "/signals/new",
   history: "/history",
   settings: "/settings",
+  settingsProfile: "/settings/profile",
+  settingsSecurity: "/settings/security",
+  settingsPlan: "/settings/plan",
+  settingsLegal: "/settings/legal",
 } as const;
 
 export function accountHref(accountId: string): string {

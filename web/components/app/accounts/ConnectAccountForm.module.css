@@ -1,0 +1,109 @@
+.form {
+  display: grid;
+  gap: 18px;
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.platform {
+  display: grid;
+  gap: 8px;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 8px;
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.segment {
+  display: inline-flex;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--trill-field);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.option input:checked + span {
+  background: var(--trill-white);
+  color: var(--trill-ink);
+}
+
+.option input:focus-visible + span {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.blocked {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+  font-size: 15px;
+}
+
+.submit {
+  justify-self: start;
+  width: auto;
+  min-height: 52px;
+  padding: 0 28px;
+}
+
+@media (max-width: 639px) {
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .segment {
+    justify-self: stretch;
+  }
+
+  .option {
+    flex: 1 1 0;
+  }
+
+  .option span {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .submit {
+    justify-self: stretch;
+    width: 100%;
+  }
+}

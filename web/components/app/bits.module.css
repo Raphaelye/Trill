@@ -1,0 +1,170 @@
+.status,
+.direction,
+.outcome,
+.demo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.status {
+  gap: 6px;
+  padding: 5px 10px;
+  font-size: 13px;
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+}
+
+.toneOn {
+  background: var(--trill-cyan-tint);
+  color: var(--trill-cyan-text);
+}
+
+.toneOn .statusDot {
+  background: var(--trill-cyan);
+  border-color: var(--trill-cyan);
+}
+
+/* Idle is not a problem state: a hollow dot on the neutral field. */
+.toneIdle {
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+}
+
+.toneIdle .statusDot {
+  background: transparent;
+  border-color: var(--trill-idle-ring);
+}
+
+.toneNeutral {
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+}
+
+.toneNeutral .statusDot {
+  background: var(--trill-idle-ring);
+  border-color: var(--trill-idle-ring);
+}
+
+.toneProblem {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.toneProblem .statusDot {
+  background: var(--trill-stop);
+  border-color: var(--trill-stop);
+}
+
+.direction {
+  padding: 3px 10px;
+  font-size: 13px;
+}
+
+.withIcon {
+  gap: 4px;
+  padding-left: 8px;
+}
+
+.long {
+  background: rgb(34 184 224 / 0.16);
+  color: var(--trill-cyan-text);
+}
+
+.short {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.small {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.small.status {
+  gap: 5px;
+}
+
+.small .statusDot {
+  width: 6px;
+  height: 6px;
+}
+
+.outcome {
+  gap: 4px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.outcomeStatus {
+  font-weight: 400;
+}
+
+.outcomePlaced {
+  background: rgb(34 184 224 / 0.12);
+  color: var(--trill-cyan-text);
+}
+
+.outcomeFilled {
+  background: var(--trill-cyan-tint-strong);
+  color: var(--trill-cyan-deep);
+}
+
+.outcomeNeutral {
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+}
+
+.outcomeProblem {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.demo {
+  padding: 2px 8px;
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.meter {
+  display: block;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  overflow: hidden;
+}
+
+.meterFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--trill-ink);
+}
+
+.meterCyan {
+  background: var(--trill-cyan);
+}
+
+.thumb {
+  flex: none;
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: 40% 30%;
+}
+
+.thumbEmpty {
+  display: grid;
+  place-items: center;
+  background: var(--trill-field);
+  color: var(--trill-icon-muted);
+}

@@ -1,0 +1,384 @@
+/* Dashboard and first visit (design canvas Main, Phone, FirstRun). Reused by Accounts and Settings › Plan. */
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 16px;
+}
+
+.plate,
+.setup {
+  flex: 999 1 620px;
+}
+
+.side,
+.sideAlways {
+  flex: 1 1 300px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sideAlways {
+  align-self: flex-start;
+}
+
+.grow {
+  flex: 1 1 auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+}
+
+.planCard {
+  gap: 16px;
+}
+
+.cardHeadRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardLabel {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.cardTitle {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.cardText {
+  color: var(--trill-body-muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.textLink {
+  color: var(--trill-cyan-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease-out;
+}
+
+.textLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.planName {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.usageLine {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 15px;
+}
+
+.usageLabel {
+  color: var(--trill-muted-on-silver);
+}
+
+.usageValue {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.sectionTitle {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.sectionActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pillLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.pillLink:hover {
+  background: #f7f8f9;
+}
+
+.pillLink:focus-visible,
+.textLink:focus-visible,
+.primaryLink:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.accountCards {
+  display: grid;
+  grid-template-columns: repeat(var(--cols-md, 2), minmax(0, 1fr));
+  gap: 16px;
+}
+
+.accountRows {
+  display: none;
+}
+
+.aside {
+  padding: 0 4px;
+  color: var(--trill-muted-on-silver);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.empty {
+  padding: 22px 24px;
+  border-radius: 24px;
+  background: var(--trill-white);
+  color: var(--trill-body-muted);
+  font-size: 15px;
+}
+
+.narrowOnly,
+.phoneOnly,
+.execPhone {
+  display: none;
+}
+
+/* ---------- First visit ---------- */
+
+.setup {
+  gap: 28px;
+  padding: 32px;
+}
+
+.setupHead {
+  display: grid;
+  gap: 6px;
+}
+
+.muted {
+  color: var(--trill-muted-on-silver);
+  font-size: 16px;
+}
+
+.steps {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.step {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  column-gap: 16px;
+  padding: 20px;
+  border-radius: 20px;
+}
+
+.stepCurrent {
+  background: var(--trill-field);
+}
+
+.stepNumber {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.stepCurrent .stepNumber {
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+}
+
+.stepBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.stepTitle {
+  margin-top: 8px;
+  color: var(--trill-body-muted);
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.stepCurrent .stepTitle {
+  color: var(--trill-ink);
+}
+
+.stepText {
+  max-width: 640px;
+  color: var(--trill-meta);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.stepCurrent .stepText {
+  color: var(--trill-body-muted);
+}
+
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 6px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.primaryLink:hover {
+  background: var(--trill-cyan-hover);
+}
+
+/* ---------- Widths ---------- */
+
+@media (min-width: 1180px) {
+  .accountCards {
+    grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1099px) {
+  .wideOnly {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: block;
+  }
+}
+
+@media (max-width: 899px) {
+  .top {
+    gap: 12px;
+  }
+
+  .side,
+  .desktopOnly {
+    display: none;
+  }
+
+  .phoneOnly {
+    display: inline;
+  }
+
+  .execPhone {
+    display: flex;
+  }
+
+  .card {
+    padding: 20px;
+    border-radius: 24px;
+  }
+
+  .section {
+    gap: 10px;
+  }
+
+  .sectionHead {
+    padding: 0 4px;
+  }
+
+  .sectionTitle {
+    font-size: 19px;
+  }
+
+  /* The phone's section links are plain text links (design canvas, Phone). */
+  .sectionHead .pillLink {
+    min-height: 44px;
+    padding: 0;
+    background: none;
+    color: var(--trill-cyan-text);
+  }
+
+  .setup {
+    gap: 20px;
+    padding: 20px;
+  }
+
+  .step {
+    padding: 16px;
+    column-gap: 12px;
+  }
+
+  .stepTitle {
+    font-size: 17px;
+  }
+}
+
+@media (max-width: 639px) {
+  .accountCards {
+    display: none;
+  }
+
+  .accountRows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+}

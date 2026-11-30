@@ -1,0 +1,339 @@
+/* Settings and its sections (design canvas, PhoneSettings and PhoneSettingsSecurity). */
+
+.stack {
+  width: min(100%, 760px);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--trill-white);
+}
+
+.profile {
+  flex-direction: row;
+  align-items: center;
+  gap: 14px;
+}
+
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.email {
+  color: var(--trill-muted-on-silver);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.navList {
+  list-style: none;
+  padding: 2px 16px;
+  border-radius: 24px;
+  background: var(--trill-white);
+}
+
+.navList li + li {
+  border-top: 1px solid var(--trill-rule);
+}
+
+.navRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 66px;
+  color: var(--trill-ink);
+}
+
+.navRow:focus-visible,
+.button:focus-visible,
+.small:focus-visible,
+.textLink:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+.navIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: var(--trill-field);
+}
+
+.navText {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.navLabel {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.navSub {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.chevron {
+  flex: none;
+  color: var(--trill-icon-muted);
+}
+
+.navRow:hover .navLabel {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cardHeadRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.text {
+  color: var(--trill-body-muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.strong {
+  color: var(--trill-ink);
+  font-weight: 500;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.badgeOn {
+  background: var(--trill-cyan-tint);
+  color: var(--trill-cyan-text);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.button:hover {
+  background: var(--trill-field-hover);
+}
+
+.primary {
+  background: var(--trill-cyan);
+}
+
+.primary:hover {
+  background: var(--trill-cyan-hover);
+}
+
+.danger {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.danger:hover {
+  background: #f1d6d3;
+}
+
+.whiteButton {
+  background: var(--trill-white);
+}
+
+.whiteButton:hover {
+  background: #f7f8f9;
+}
+
+.cardButton {
+  align-self: flex-start;
+}
+
+.devices {
+  list-style: none;
+}
+
+.device {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 0;
+  border-top: 1px solid var(--trill-rule);
+}
+
+.device:first-child {
+  border-top-color: transparent;
+}
+
+.deviceText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.deviceName {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.deviceMeta {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.current {
+  color: var(--trill-cyan-text);
+}
+
+.small {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.small:hover {
+  background: var(--trill-field-hover);
+}
+
+.small:disabled,
+.button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.error {
+  color: var(--trill-stop-text);
+  font-size: 14px;
+}
+
+.saved {
+  color: var(--trill-cyan-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.formActions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.textLink {
+  color: var(--trill-cyan-text);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease-out;
+}
+
+.textLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.placeholderLine {
+  display: block;
+  width: 60%;
+  height: 15px;
+  margin: 4px 0;
+  border-radius: 6px;
+  background: var(--trill-field);
+}
+
+@media (max-width: 899px) {
+  .stack {
+    gap: 12px;
+  }
+
+  .card {
+    padding: 16px;
+  }
+
+  .profile {
+    padding: 16px;
+  }
+
+  .cardButton {
+    align-self: stretch;
+  }
+
+  .text {
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 639px) {
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

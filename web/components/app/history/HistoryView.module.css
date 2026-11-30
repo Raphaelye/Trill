@@ -1,0 +1,271 @@
+.view {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.search {
+  position: relative;
+  flex: 0 1 360px;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--trill-meta);
+  pointer-events: none;
+}
+
+.searchInput {
+  width: 100%;
+  height: 48px;
+  padding: 0 18px 0 46px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.searchInput::placeholder {
+  color: var(--trill-placeholder);
+}
+
+.searchInput:focus {
+  outline: none;
+  box-shadow: /* taste-skill-ignore */
+    inset 0 0 0 1px var(--trill-control-line),
+    0 0 0 3px var(--trill-cyan-ring);
+}
+
+.filterRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.segment {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--trill-white);
+}
+
+.segmentButton {
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--trill-meta);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.segmentButton:hover {
+  color: var(--trill-ink);
+}
+
+.segmentButton[aria-pressed="true"] {
+  background: var(--trill-silver);
+  color: var(--trill-ink);
+}
+
+.accountFilter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 160ms ease-out;
+}
+
+.accountFilter:hover {
+  background: #f7f8f9;
+}
+
+.segmentButton:focus-visible,
+.accountFilter:focus-visible,
+.clear:focus-visible,
+.more:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.options {
+  display: grid;
+  gap: 2px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 14px;
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.option:hover {
+  background: var(--trill-field);
+}
+
+.option[aria-pressed="true"] {
+  color: var(--trill-cyan-text);
+}
+
+.option:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: -2px;
+}
+
+.count {
+  padding: 0 4px;
+  color: var(--trill-muted-on-silver);
+  font-size: 14px;
+}
+
+.groups {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.day {
+  padding: 0 4px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.narrowOnly {
+  display: none;
+}
+
+.empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 24px;
+  background: var(--trill-white);
+  color: var(--trill-body-muted);
+  font-size: 15px;
+}
+
+.clear {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.more {
+  align-self: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.more:hover {
+  background: #f7f8f9;
+}
+
+@media (max-width: 1099px) {
+  .wideOnly {
+    display: none;
+  }
+
+  .narrowOnly {
+    display: block;
+  }
+}
+
+@media (max-width: 899px) {
+  .view {
+    gap: 12px;
+  }
+
+  /* nowrap: a wrapping column sizes its line to the widest row and overflows the phone. */
+  .controls {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  .search {
+    flex: none;
+  }
+
+  /* One row of controls: the segment scrolls sideways inside its row, never the page. */
+  .filterRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .segment {
+    flex: none;
+  }
+
+  .accountFilter {
+    flex: none;
+  }
+
+  .groups {
+    gap: 12px;
+  }
+
+  .group {
+    gap: 6px;
+  }
+
+  .day {
+    font-size: 14px;
+  }
+
+  .more {
+    align-self: stretch;
+  }
+}

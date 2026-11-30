@@ -1,77 +1,43 @@
+import {
+  Add01Icon,
+  Clock01Icon,
+  DashboardSquare01Icon,
+  SlidersHorizontalIcon,
+  Wallet01Icon,
+} from "@hugeicons/core-free-icons";
+import type { IconSvgElement } from "@hugeicons/react";
 import { ROUTES } from "@/lib/routes";
 
 /**
- * The signed-in screens from PRD §19, each a stub until it is designed. The list drives the
- * app navigation and each placeholder page, so adding a screen is one entry here plus its page.
+ * The five app destinations (design canvas phone menu rules): five tabs, never a sixth or a
+ * "More". Desktop shows them as top-bar links; phones as a bottom tab bar with New signal as the
+ * round cyan button in the middle. Each tab goes at most one level down.
  */
-export const SCREENS = {
-  dashboard: {
-    href: ROUTES.dashboard,
-    label: "Dashboard",
-    inNav: true,
-    prd: "§19.2",
-    contains: ["Connected accounts with balance, equity and status", "Recent signals and their outcomes", "Pause all execution"],
-  },
-  newSignal: {
-    href: ROUTES.newSignal,
-    label: "New signal",
-    inNav: true,
-    prd: "§6.4–6.8, §19.5–19.7",
-    contains: [
-      "Long / Short tabs, then upload or paste the chart",
-      "Confirmation: editable levels beside the image, R:R, account checklist with skip reasons, total risk",
-      "Final check dialog: direction, symbol, accounts, total risk",
-    ],
-  },
-  accounts: {
-    href: ROUTES.accounts,
-    label: "Accounts",
-    inNav: true,
-    prd: "§6.2, §19.2",
-    contains: ["Label, broker, platform, balance, equity, currency", "Status: Online, Connecting, Offline, Auth failed", "Enable, disable, delete"],
-  },
-  connectAccount: {
-    href: ROUTES.connectAccount,
-    label: "Connect account",
-    inNav: false,
-    prd: "§6.2, §19.3",
-    contains: ["Label, MT4/MT5, login, server, password", "Why the master password is needed, not the investor password", "Demo-first prompt and risk warning"],
-  },
-  accountSettings: {
-    href: ROUTES.accounts,
-    label: "Account settings",
-    inNav: false,
-    prd: "§6.3, §19.4",
-    contains: ["Risk per trade, max daily loss, max open trades", "Allowed symbols, minimum R:R, max lot, drift tolerance", "Symbol map"],
-  },
-  signal: {
-    href: ROUTES.history,
-    label: "Signal",
-    inNav: false,
-    prd: "§6.9–6.10, §19.8–19.9",
-    contains: ["Live per-account status: Queued, Placing, Placed, Filled, Skipped, Failed", "Retry for retryable failures", "Original image, read values versus final values, execution log"],
-  },
-  history: {
-    href: ROUTES.history,
-    label: "History",
-    inNav: true,
-    prd: "§6.10, §19.9",
-    contains: ["Signals with thumbnail, symbol, direction, levels", "Accounts used and the outcome on each"],
-  },
-  settings: {
-    href: ROUTES.settings,
-    label: "Settings",
-    inNav: true,
-    prd: "§6.1, §6.11",
-    contains: ["Plan and usage", "Two-factor authentication, sessions, log out everywhere", "Pause all execution"],
-  },
-} as const satisfies Record<
-  string,
-  { href: string; label: string; inNav: boolean; prd: string; contains: readonly string[] }
->;
+export interface NavScreen {
+  id: "dashboard" | "newSignal" | "accounts" | "history" | "settings";
+  href: string;
+  label: string;
+  /** Tab-bar label, when shorter than the desktop one. */
+  tabLabel: string;
+  icon: IconSvgElement;
+}
 
-export type ScreenId = keyof typeof SCREENS;
+export const NAV_SCREENS: readonly NavScreen[] = [
+  { id: "dashboard", href: ROUTES.dashboard, label: "Dashboard", tabLabel: "Home", icon: DashboardSquare01Icon },
+  { id: "newSignal", href: ROUTES.newSignal, label: "New signal", tabLabel: "New signal", icon: Add01Icon },
+  { id: "accounts", href: ROUTES.accounts, label: "Accounts", tabLabel: "Accounts", icon: Wallet01Icon },
+  { id: "history", href: ROUTES.history, label: "History", tabLabel: "History", icon: Clock01Icon },
+  { id: "settings", href: ROUTES.settings, label: "Settings", tabLabel: "Settings", icon: SlidersHorizontalIcon },
+];
 
-export const NAV_SCREENS = (Object.keys(SCREENS) as ScreenId[])
-  .filter((id) => SCREENS[id].inNav)
-  .map((id) => ({ id, href: SCREENS[id].href, label: SCREENS[id].label }));
+/**
+ * Which tab a path belongs to. A signal's detail page sits under History, since that is
+ * where it is opened from.
+ */
+export function currentScreen(pathname: string | null): NavScreen["id"] | null {
+  if (!pathname) return null;
+  if (pathname === ROUTES.newSignal) return "newSignal";
+  if (pathname.startsWith("/signals/")) return "history";
+  const match = NAV_SCREENS.find((screen) => pathname === screen.href || pathname.startsWith(`${screen.href}/`));
+  return match?.id ?? null;
+}

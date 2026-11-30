@@ -1,0 +1,212 @@
+.titleRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.titleText {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.title,
+.subTitle,
+.flowTitle {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  color: var(--trill-ink);
+  overflow-wrap: anywhere;
+}
+
+.subtitle {
+  color: var(--trill-muted-on-silver);
+  font-size: 17px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Desktop sub-page: back link over the h1, actions on the right. */
+.sub {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "back back"
+    "titles end";
+  align-items: end;
+  gap: 12px 16px;
+}
+
+.back {
+  grid-area: back;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px 0 10px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.back:hover {
+  background: var(--trill-field);
+}
+
+.back:focus-visible,
+.cancel:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.subTitles {
+  grid-area: titles;
+  min-width: 0;
+}
+
+.parent,
+.phoneOnly {
+  display: none;
+}
+
+.subEnd {
+  grid-area: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.flow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.flowTitles {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cancel {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.cancel:hover {
+  background: var(--trill-field);
+}
+
+@media (max-width: 899px) {
+  .title {
+    font-size: 30px;
+    padding: 0 4px;
+  }
+
+  .titleRow {
+    align-items: center;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    padding: 0 4px;
+  }
+
+  /* Phone back bar (design canvas, PhoneAccount): it stands in for the app bar. */
+  .sub,
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 6px;
+    border-radius: 999px;
+    background: var(--trill-white);
+  }
+
+  .back {
+    flex: none;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+    background: var(--trill-field);
+  }
+
+  .back:hover {
+    background: var(--trill-field-hover);
+  }
+
+  .backText {
+    display: none;
+  }
+
+  .subTitles {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+
+  .parent {
+    display: block;
+    color: var(--trill-meta);
+    font-size: 12px;
+  }
+
+  .subTitle,
+  .flowTitle {
+    font-size: 17px;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .phoneOnly {
+    display: contents;
+  }
+
+  .subEnd {
+    flex: none;
+    gap: 6px;
+    margin-right: 0;
+  }
+
+  .flowTitles {
+    flex: 1 1 auto;
+    padding-left: 12px;
+  }
+
+  .flow .subtitle {
+    display: none;
+  }
+
+  .cancel {
+    background: var(--trill-field);
+  }
+}

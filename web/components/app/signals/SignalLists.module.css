@@ -1,0 +1,237 @@
+/* ---------- Wide table (desktop) ---------- */
+
+.tableCard {
+  padding: 8px;
+  border-radius: 28px;
+  background: var(--trill-white);
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 1040px;
+}
+
+/*
+ * Columns: thumb 56 + signal 170 + levels 220 + R:R 48 + accounts 1fr + risk 72 + when 120
+ * + chevron 20, with 7 gaps of 20.
+ */
+.tr {
+  display: grid;
+  grid-template-columns: 56px 170px 220px 48px minmax(0, 1fr) 72px 120px 20px;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 16px;
+}
+
+.thead {
+  padding: 12px 16px 8px;
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.tbody {
+  list-style: none;
+}
+
+.row {
+  position: relative;
+  border-top: 1px solid var(--trill-rule);
+  border-radius: 16px;
+  transition: background-color 140ms ease-out;
+}
+
+.row:first-child {
+  border-top-color: transparent;
+}
+
+.row:hover,
+.listRow:hover {
+  background: #f7f8f9;
+}
+
+.num {
+  text-align: right;
+  justify-self: end;
+}
+
+.signalCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+/* The row's one link, stretched over the row. */
+.rowLink {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--trill-ink);
+}
+
+.rowLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+}
+
+.rowLink:focus-visible {
+  outline: none;
+}
+
+.rowLink:focus-visible::after {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: -2px;
+}
+
+.symbol {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.tf {
+  color: var(--trill-meta);
+  font-size: 14px;
+}
+
+.levels {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 10px;
+  row-gap: 2px;
+  font-size: 14px;
+}
+
+.levels dt {
+  color: var(--trill-meta);
+}
+
+.levels dd,
+.figure,
+.mono {
+  font-family: var(--trill-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.figure {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.accountsCell {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.note {
+  color: var(--trill-meta);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.problem {
+  color: var(--trill-stop-text);
+}
+
+.when {
+  color: var(--trill-meta);
+  font-size: 14px;
+}
+
+.chevron {
+  color: var(--trill-icon-muted);
+}
+
+/* ---------- Two-line rows (phones, History) ---------- */
+
+.listCard {
+  list-style: none;
+  padding: 4px 16px;
+  border-radius: 24px;
+  background: var(--trill-white);
+}
+
+.listRow {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 0;
+  border-top: 1px solid var(--trill-rule);
+  transition: background-color 140ms ease-out;
+}
+
+.listRow:first-child {
+  border-top-color: transparent;
+}
+
+.listRow .rowLink::after {
+  inset: 0 -12px;
+}
+
+.listMain {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.listTitle {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.listSymbol {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.listTf {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.listSummary {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.listSummary.problem {
+  color: var(--trill-stop-text);
+}
+
+.listWhen {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.listTime {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.listChevron {
+  color: var(--trill-icon-muted);
+}

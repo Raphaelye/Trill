@@ -1,0 +1,179 @@
+import type { ConnectionStatus } from "@/lib/domain/accounts";
+import type { ExecutionStatus, OrderType } from "@/lib/domain/executions";
+import { PLANS, type PlanLimit, type SignalPeriod } from "@/lib/domain/plans";
+import type { PriceLevels } from "@/lib/domain/signals";
+import { SKIP_REASONS } from "@/lib/domain/skipReasons";
+import type { AccountView, ExecutionView, PlanUsage, SignalView } from "./types";
+
+/** Figures every screen computes the same way, so two cards can never disagree. */
+
+export const CONNECTION_LABEL: Record<ConnectionStatus, string> = {
+  online: "Online",
+  connecting: "Connecting",
+  idle: "Idle",
+  offline: "Offline",
+  auth_failed: "Login failed",
+};
+
+export const EXECUTION_LABEL: Record<ExecutionStatus, string> = {
+  queued: "Queued",
+  placing: "Placing",
+  placed: "Placed",
+  filled: "Filled",
+  skipped: "Skipped",
+  failed: "Failed",
+  delayed: "Delayed",
+  unconfirmed: "Unconfirmed",
+};
+
+export const ORDER_TYPE_LABEL: Record<OrderType, string> = {
+  market: "Market",
+  buy_limit: "Buy limit",
+  buy_stop: "Buy stop",
+  sell_limit: "Sell limit",
+  sell_stop: "Sell stop",
+};
+
+/** Statuses whose order is at the broker or on its way there, so its risk is live. */
+const AT_RISK: ReadonlySet<ExecutionStatus> = new Set([
+  "queued",
+  "placing",
+  "placed",
+  "filled",
+  "delayed",
+  "unconfirmed",
+]);
+
+export function stopDistance(levels: PriceLevels): number {
+  return Math.abs(levels.entry - levels.stopLoss);
+}
+
+export function riskReward(levels: PriceLevels): number {
+  const stop = stopDistance(levels);
+  return stop === 0 ? 0 : Math.abs(levels.takeProfit - levels.entry) / stop;
+}
+
+/**
+ * Money at risk across the accounts whose orders went out. Sample accounts all report in USD;
+ * once accounts in other currencies exist this needs converting before it is summed.
+ */
+export function totalRisk(executions: readonly ExecutionView[]): number {
+  return executions.reduce((sum, e) => (AT_RISK.has(e.status) ? sum + e.riskAmount : sum), 0);
+}
+
+/** The order type the signal went out as (all accounts share it; the first one is enough). */
+export function signalOrderType(view: SignalView): OrderType | null {
+  return view.executions.find((e) => AT_RISK.has(e.status))?.orderType ?? null;
+}
+
+const SUMMARY_ORDER: readonly ExecutionStatus[] = [
+  "filled",
+  "placed",
+  "placing",
+  "queued",
+  "delayed",
+  "unconfirmed",
+  "failed",
+  "skipped",
+];
+
+const SUMMARY_SUFFIX: Partial<Record<ExecutionStatus, string>> = {
+  failed: ", retry available",
+  unconfirmed: ", check broker",
+};
+
+/** "2 placed · 1 skipped", "1 placed · 1 failed, retry available". */
+export function outcomeSummary(executions: readonly ExecutionView[]): string {
+  const counts = new Map<ExecutionStatus, number>();
+  for (const e of executions) counts.set(e.status, (counts.get(e.status) ?? 0) + 1);
+  return SUMMARY_ORDER.filter((status) => counts.has(status))
+    .map((status) => {
+      const label = EXECUTION_LABEL[status].toLowerCase();
+      return `${counts.get(status)} ${label}${SUMMARY_SUFFIX[status] ?? ""}`;
+    })
+    .join(" · ");
+}
+
+/** A failed or unconfirmed order needs the trader; a skip is expected and does not. */
+export function needsAttention(view: SignalView): boolean {
+  return view.executions.some((e) => e.status === "failed" || e.status === "unconfirmed");
+}
+
+/** What the trader can do about one account's outcome, or null when nothing is needed. */
+export function executionAction(e: ExecutionView): string | null {
+  if (e.code?.kind === "skip") return SKIP_REASONS[e.code.code].action;
+  if (e.status === "failed") return "Retry from the signal.";
+  if (e.status === "unconfirmed") return "Check the order on your broker's platform.";
+  return null;
+}
+
+const NOTE_PRIORITY: readonly ExecutionStatus[] = ["failed", "unconfirmed", "skipped"];
+
+/** One line under a signal row about the account that needs a look: "IC Markets Raw skipped: …". */
+export function signalNote(view: SignalView): { text: string; problem: boolean } | null {
+  for (const status of NOTE_PRIORITY) {
+    const e = view.executions.find((x) => x.status === status);
+    if (!e?.message) continue;
+    const message = e.message.charAt(0).toLowerCase() + e.message.slice(1);
+    const action = executionAction(e);
+    return {
+      text: `${e.accountLabel} ${EXECUTION_LABEL[status].toLowerCase()}: ${message}${action ? ` ${action}` : ""}`,
+      problem: status !== "skipped",
+    };
+  }
+  return null;
+}
+
+/** "4 accounts · 3 online, 1 idle". */
+export function accountsSummary(accounts: readonly AccountView[]): string {
+  if (accounts.length === 0) return "No accounts connected yet";
+  const counts = new Map<ConnectionStatus, number>();
+  for (const a of accounts) counts.set(a.account.status, (counts.get(a.account.status) ?? 0) + 1);
+  const order: ConnectionStatus[] = ["online", "connecting", "idle", "offline", "auth_failed"];
+  const parts = order
+    .filter((status) => counts.has(status))
+    .map((status) => `${counts.get(status)} ${CONNECTION_LABEL[status].toLowerCase()}`);
+  const noun = accounts.length === 1 ? "account" : "accounts";
+  return `${accounts.length} ${noun} · ${parts.join(", ")}`;
+}
+
+export function accountBalance(view: AccountView): number | null {
+  return view.snapshot?.balance ?? view.lastKnownBalance;
+}
+
+export function atOpenTradeLimit(view: AccountView): boolean {
+  return view.openTrades >= view.account.risk.maxOpenTrades;
+}
+
+/** Today's loss against the account's daily limit, both in percent of balance. */
+export function dailyLossLimitPct(view: AccountView): number | null {
+  const limit = view.account.risk.maxDailyLoss;
+  if (limit.unit === "percent") return limit.value;
+  const balance = accountBalance(view);
+  return balance ? (limit.value / balance) * 100 : null;
+}
+
+export function limitLabel(limit: PlanLimit): string {
+  return limit === "unlimited" ? "unlimited" : String(limit);
+}
+
+const PERIOD_WORDS: Record<Exclude<SignalPeriod, null>, string> = {
+  day: "today",
+  week: "this week",
+  month: "this month",
+};
+
+/** "this week": the period the plan's signal allowance resets over. */
+export function signalPeriodWords(usage: PlanUsage): string {
+  const period = PLANS[usage.planId].limits.signalPeriod;
+  return period ? PERIOD_WORDS[period] : "";
+}
+
+/** Start of the plan's current signal period (weeks start on Monday). */
+export function signalPeriodStart(period: SignalPeriod, now: Date): Date | null {
+  if (!period) return null;
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (period === "week") start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
+  if (period === "month") start.setDate(1);
+  return start;
+}

@@ -1,0 +1,190 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 24px;
+  background: var(--trill-white);
+  transition: box-shadow 160ms ease-out;
+}
+
+.card:has(.cardLink:hover) {
+  box-shadow: inset 0 0 0 1px var(--trill-control-line);
+}
+
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardName {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* One line, so a long name the trader typed can't push one card's figures below the others'.
+   The clip doesn't reach the stretched link: its ::after belongs to the card. */
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* The card's one link, stretched over the card. */
+.cardLink {
+  color: var(--trill-ink);
+}
+
+.cardLink::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.card .cardLink::after {
+  border-radius: 24px;
+}
+
+.cardLink:focus-visible {
+  outline: none;
+}
+
+.cardLink:focus-visible::after {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--trill-meta);
+  font-size: 14px;
+}
+
+.money {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.money div,
+.limits {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.money dt {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.money dd,
+.rowBalance {
+  font-family: var(--trill-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.limits {
+  margin-top: auto;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--trill-rule);
+  font-size: 14px;
+}
+
+.limitRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.limitRow dt {
+  color: var(--trill-meta);
+}
+
+.limitRow dd {
+  font-weight: 500;
+  text-align: right;
+}
+
+.atLimit {
+  color: var(--trill-stop-text);
+}
+
+/* ---------- Phone rows ---------- */
+
+.rows {
+  list-style: none;
+  padding: 4px 16px;
+  border-radius: 24px;
+  background: var(--trill-white);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 68px;
+  padding: 12px 0;
+  border-top: 1px solid var(--trill-rule);
+}
+
+.row:first-child {
+  border-top-color: transparent;
+}
+
+.row .cardLink::after {
+  inset: 0 -12px;
+  border-radius: 16px;
+}
+
+.rowMain {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.rowName {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.rowMeta {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.rowMeta.atLimit {
+  color: var(--trill-stop-text);
+}
+
+.rowEnd {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.rowBalance {
+  font-size: 15px;
+}

@@ -1,10 +1,38 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { auth } from "@clerk/nextjs/server";
-import { ScreenPlaceholder } from "@/components/app-shell/AppShell";
+import { FlowHeader } from "@/components/app-shell/PageHeader";
+import { PLATE_NOTE } from "@/components/app/dashboard/Dashboard";
+import s from "@/components/app/dashboard/Dashboard.module.css";
+import { planUsageLine } from "@/components/app/dashboard/PlanCard";
+import { NewSignalPlate } from "@/components/app/signals/NewSignalPlate";
+import { getAppData } from "@/lib/app-data/queries";
+import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "New signal" };
 
+/**
+ * Focused flow, step one: direction and chart. Reading the chart, the confirmation screen and
+ * Execute (PRD §6.5–6.8) need the backend and come next.
+ */
 export default async function NewSignalPage() {
   await auth.protect();
-  return <ScreenPlaceholder screen="newSignal" />;
+  const data = await getAppData();
+  const usage = planUsageLine(data.plan);
+
+  return (
+    <>
+      <FlowHeader title="New signal" subtitle={usage} cancelHref={ROUTES.dashboard} />
+      {data.accounts.length === 0 && (
+        <p className={s.empty}>
+          No accounts connected yet. You can read a chart now, and you&apos;ll need an account before you
+          execute.{" "}
+          <Link href={ROUTES.connectAccount} className={s.textLink}>
+            Connect an account
+          </Link>
+        </p>
+      )}
+      <NewSignalPlate title="Direction and chart" note={PLATE_NOTE} usage={usage} />
+    </>
+  );
 }

@@ -1,0 +1,237 @@
+.pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--trill-cyan-tint);
+  color: var(--trill-cyan-text);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 160ms ease-out;
+}
+
+.pill:hover {
+  background: var(--trill-cyan-tint-strong);
+}
+
+.pill:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.pillPaused {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.pillPaused:hover {
+  background: #f1d6d3;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+}
+
+.pillPaused .dot {
+  background: var(--trill-stop);
+}
+
+.panel {
+  display: grid;
+  gap: 10px;
+  width: 304px;
+  max-width: 100%;
+  padding: 10px 8px 6px;
+}
+
+.panelTitle {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.state,
+.cardState {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.state {
+  font-size: 26px;
+}
+
+.bigDot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+}
+
+.bigDotPaused {
+  background: var(--trill-stop);
+}
+
+.help {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.toggle:hover {
+  background: var(--trill-field-hover);
+}
+
+.toggle:active {
+  transform: scale(0.97);
+}
+
+.toggle:focus-visible,
+.bannerButton:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.toggleResume {
+  background: var(--trill-cyan);
+}
+
+.toggleResume:hover {
+  background: var(--trill-cyan-hover);
+}
+
+.banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 8px 8px 8px 20px;
+  border-radius: 30px;
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.banner p {
+  flex: 1 1 280px;
+}
+
+.bannerButton {
+  min-height: 44px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.bannerButton:hover {
+  background: var(--trill-cyan-hover);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+}
+
+.cardHead {
+  display: grid;
+  gap: 12px;
+}
+
+.cardTitle {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.cardState {
+  font-size: 30px;
+}
+
+/* Phone: title and state share one line, the button spans the card (design canvas, Phone). */
+@media (max-width: 899px) {
+  .card {
+    gap: 10px;
+    padding: 18px;
+    border-radius: 24px;
+  }
+
+  .cardHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .cardState {
+    font-size: 19px;
+    gap: 8px;
+  }
+
+  .cardState .bigDot {
+    width: 10px;
+    height: 10px;
+  }
+
+  .help {
+    font-size: 14px;
+  }
+
+  .panel {
+    width: auto;
+  }
+
+  .pill {
+    min-height: 36px;
+    padding: 0 12px;
+    font-size: 13px;
+    gap: 6px;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toggle:active {
+    transform: none;
+  }
+}

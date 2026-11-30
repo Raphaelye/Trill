@@ -1,0 +1,175 @@
+/* Desktop: a dropdown placed by Popover.tsx under its trigger. It floats, so it has a shadow. */
+.panel {
+  position: absolute;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  min-width: 240px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 8px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  box-shadow: var(--trill-float-shadow);
+  overflow: visible;
+}
+
+.panel:popover-open {
+  animation: drop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.panel::backdrop {
+  background: transparent;
+}
+
+.grabber,
+.cancel {
+  display: none;
+}
+
+.head {
+  display: grid;
+  gap: 2px;
+  padding: 8px 12px 10px;
+}
+
+.headTitle {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.headMeta {
+  color: var(--trill-meta);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  color: var(--trill-ink);
+  text-align: left;
+  transition: background-color 140ms ease-out;
+}
+
+.item:hover {
+  background: var(--trill-field);
+}
+
+.item:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: -2px;
+}
+
+.itemIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--trill-field);
+}
+
+.itemText {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+
+.itemLabel {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.itemSub {
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.danger,
+.danger .itemSub {
+  color: var(--trill-stop-text);
+}
+
+.danger .itemIcon {
+  background: var(--trill-stop-tint);
+}
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+/* Phones and small tablets: a bottom sheet over a scrim, with a grabber and Cancel. */
+@media (max-width: 899px) {
+  .panel {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    max-height: 85svh;
+    padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    overflow-y: auto;
+  }
+
+  .panel:popover-open {
+    animation: sheet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .panel::backdrop {
+    background: rgb(11 26 32 / 0.45);
+  }
+
+  .grabber {
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto 10px;
+    border-radius: 999px;
+    background: #d3d7da;
+  }
+
+  .cancel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 48px;
+    margin-top: 12px;
+    border-radius: 999px;
+    background: var(--trill-field);
+    color: var(--trill-ink);
+    font-size: 16px;
+    font-weight: 500;
+  }
+
+  .cancel:focus-visible {
+    outline: 2px solid var(--trill-focus);
+    outline-offset: 2px;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel:popover-open {
+    animation: none;
+  }
+}

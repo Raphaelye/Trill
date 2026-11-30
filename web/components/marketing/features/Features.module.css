@@ -808,7 +808,7 @@
     animation: label-in 240ms var(--ease-out) 880ms both;
   }
 
-  /* History: Bravo's status steps from Queued to Placing to Filled. */
+  /* History: Exness Live's status steps from Queued to Placing to Filled. */
   .card:not([data-seen]) .steps > span {
     visibility: hidden;
   }

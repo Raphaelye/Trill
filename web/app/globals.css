@@ -36,6 +36,19 @@
   --trill-stop: #c9655c;
   /* Error text on a light tint of --trill-stop (auth form messages); --trill-stop itself is too light for text. */
   --trill-stop-text: #8a332c;
+  --trill-stop-tint: #f6e3e1;
+
+  /* Signed-in app (design canvas "Trill Dashboard"). Every text grey here passes 4.5:1 on white. */
+  --trill-meta: #5c6369;
+  --trill-body-muted: #4a5258;
+  --trill-icon-muted: #8b9298;
+  --trill-rule: #eceef0;
+  --trill-cyan-tint: rgb(34 184 224 / 0.14);
+  --trill-cyan-tint-strong: rgb(34 184 224 / 0.2);
+  --trill-cyan-deep: #0f4f61;
+  --trill-idle-ring: #7d858b;
+  /* Only for what floats over content: menus, sheets, the phone tab bar. */
+  --trill-float-shadow: 0 12px 32px rgb(11 26 32 / 0.14), 0 2px 6px rgb(11 26 32 / 0.06);
   --trill-font: var(--font-plex), "IBM Plex Sans", system-ui, sans-serif;
   --trill-mono: var(--font-plex-mono), "IBM Plex Mono", monospace;
 }
