@@ -1,33 +1,67 @@
 "use client";
 
-import { createContext, useContext, useId, useMemo, useState, type ReactNode } from "react";
+import { createContext, Suspense, use, useCallback, useContext, useId, useMemo, useState, type ReactNode } from "react";
 import { PauseIcon, PlayIcon } from "@hugeicons/core-free-icons";
 import { Icon } from "@/components/ui/Icon";
 import { Popover } from "@/components/ui/Popover";
+import { setExecutionPaused } from "@/lib/app-data/actions";
 import s from "./Execution.module.css";
 
 /**
  * Pause all execution (PRD §6.11): the kill switch. The top-bar pill opens it on every screen,
  * the dashboard has a card for it, and a banner shows on every screen while it is paused.
  *
- * TODO(backend): today this is local state that resets on reload. It must be stored per user
- * and enforced by the execution worker, not only shown here.
+ * The saved state streams in from the server (queries.getExecutionPaused), so each control waits
+ * for it inside its own <Suspense>. A click shows the new state at once and saves it; if saving
+ * fails the switch flips back and says so.
+ * TODO(backend): the execution worker must read the switch at run time and place nothing while
+ * it is paused; showing it here is not enough.
  */
-interface ExecutionState {
-  paused: boolean;
+interface ExecutionContextValue {
+  saved: Promise<boolean>;
+  /** The trader's latest choice this visit, shown while and after it saves. */
+  chosen: boolean | null;
+  saving: boolean;
+  error: string | null;
   setPaused: (paused: boolean) => void;
 }
 
-const ExecutionContext = createContext<ExecutionState>({ paused: false, setPaused: () => {} });
+const ExecutionContext = createContext<ExecutionContextValue | null>(null);
 
-export function ExecutionProvider({ initialPaused, children }: { initialPaused: boolean; children: ReactNode }) {
-  const [paused, setPaused] = useState(initialPaused);
-  const value = useMemo(() => ({ paused, setPaused }), [paused]);
+export function ExecutionProvider({ paused, children }: { paused: Promise<boolean>; children: ReactNode }) {
+  const [chosen, setChosen] = useState<boolean | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const setPausedAndSave = useCallback((next: boolean) => {
+    setChosen(next);
+    setSaving(true);
+    setError(null);
+    const fail = (message: string) => {
+      setChosen(!next);
+      setError(message);
+    };
+    setExecutionPaused(next)
+      .then((result) => {
+        if (!result.ok) fail(result.message);
+      })
+      .catch(() => fail(next ? "Couldn't pause. Try again." : "Couldn't resume. Try again."))
+      .finally(() => setSaving(false));
+  }, []);
+
+  const value = useMemo(
+    () => ({ saved: paused, chosen, saving, error, setPaused: setPausedAndSave }),
+    [paused, chosen, saving, error, setPausedAndSave],
+  );
   return <ExecutionContext.Provider value={value}>{children}</ExecutionContext.Provider>;
 }
 
+/** The switch's state. Suspends until the saved state arrives, the first time on a page load. */
 export function useExecution() {
-  return useContext(ExecutionContext);
+  const context = useContext(ExecutionContext);
+  if (!context) throw new Error("useExecution needs an ExecutionProvider (the app shell has one).");
+  const paused = context.chosen ?? use(context.saved);
+  return { paused, saving: context.saving, error: context.error, setPaused: context.setPaused };
 }
 
 function helpText(paused: boolean) {
@@ -37,21 +71,45 @@ function helpText(paused: boolean) {
 }
 
 function ToggleButton({ className }: { className?: string }) {
-  const { paused, setPaused } = useExecution();
+  const { paused, saving, error, setPaused } = useExecution();
   return (
-    <button
-      type="button"
-      className={`${s.toggle} ${paused ? s.toggleResume : ""} ${className ?? ""}`}
-      onClick={() => setPaused(!paused)}
-    >
-      <Icon icon={paused ? PlayIcon : PauseIcon} size={18} strokeWidth={2} />
-      {paused ? "Resume execution" : "Pause all execution"}
-    </button>
+    <>
+      <button
+        type="button"
+        className={`${s.toggle} ${paused ? s.toggleResume : ""} ${className ?? ""}`}
+        disabled={saving}
+        aria-busy={saving || undefined}
+        onClick={() => setPaused(!paused)}
+      >
+        <Icon icon={paused ? PlayIcon : PauseIcon} size={18} strokeWidth={2} />
+        {paused ? "Resume execution" : "Pause all execution"}
+      </button>
+      {error && (
+        <p className={s.error} role="alert">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
 /** Top-bar pill. "full" reads "Execution on"; "short" reads "On" for the phone's sub-page bar. */
 export function ExecutionPill({ size = "full" }: { size?: "full" | "short" }) {
+  return (
+    <Suspense
+      fallback={
+        <span className={`${s.pill} ${s.pillWaiting}`} aria-busy="true">
+          <span className={s.dot} aria-hidden="true" />
+          {size === "short" ? "…" : "Execution"}
+        </span>
+      }
+    >
+      <LivePill size={size} />
+    </Suspense>
+  );
+}
+
+function LivePill({ size }: { size: "full" | "short" }) {
   const { paused } = useExecution();
   const words = paused ? "Execution paused" : "Execution on";
   return (
@@ -80,13 +138,21 @@ export function ExecutionPill({ size = "full" }: { size?: "full" | "short" }) {
 }
 
 export function PausedBanner() {
-  const { paused, setPaused } = useExecution();
+  return (
+    <Suspense fallback={null}>
+      <LiveBanner />
+    </Suspense>
+  );
+}
+
+function LiveBanner() {
+  const { paused, saving, setPaused } = useExecution();
   if (!paused) return null;
   return (
     <div className={s.banner} role="status">
       <Icon icon={PauseIcon} size={20} strokeWidth={2} />
       <p>Execution is paused. Trill won&apos;t place any orders until you resume.</p>
-      <button type="button" className={s.bannerButton} onClick={() => setPaused(false)}>
+      <button type="button" className={s.bannerButton} disabled={saving} onClick={() => setPaused(false)}>
         Resume execution
       </button>
     </div>
@@ -95,7 +161,6 @@ export function PausedBanner() {
 
 /** The dashboard's Execution card. */
 export function ExecutionCard({ className }: { className?: string }) {
-  const { paused } = useExecution();
   const titleId = useId();
   return (
     <section className={`${s.card} ${className ?? ""}`} aria-labelledby={titleId}>
@@ -103,13 +168,33 @@ export function ExecutionCard({ className }: { className?: string }) {
         <h2 id={titleId} className={s.cardTitle}>
           Execution
         </h2>
-        <p className={s.cardState}>
-          <span className={`${s.bigDot} ${paused ? s.bigDotPaused : ""}`} aria-hidden="true" />
-          {paused ? "Paused" : "On"}
-        </p>
+        <Suspense fallback={<p className={s.cardState} aria-busy="true" />}>
+          <CardState />
+        </Suspense>
       </div>
+      <Suspense fallback={<p className={s.help}>{helpText(false)}</p>}>
+        <CardBody />
+      </Suspense>
+    </section>
+  );
+}
+
+function CardState() {
+  const { paused } = useExecution();
+  return (
+    <p className={s.cardState}>
+      <span className={`${s.bigDot} ${paused ? s.bigDotPaused : ""}`} aria-hidden="true" />
+      {paused ? "Paused" : "On"}
+    </p>
+  );
+}
+
+function CardBody() {
+  const { paused } = useExecution();
+  return (
+    <>
       <p className={s.help}>{helpText(paused)}</p>
       <ToggleButton className={s.cardToggle} />
-    </section>
+    </>
   );
 }

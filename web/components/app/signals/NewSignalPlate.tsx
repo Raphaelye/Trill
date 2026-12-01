@@ -1,20 +1,21 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter } from "next/navigation";
 import {
   ArrowDownRight01Icon,
   ArrowUpRight01Icon,
   Image01Icon,
 } from "@hugeicons/core-free-icons";
-import { usePendingBackend } from "@/components/app-shell/PendingBackend";
 import { Icon } from "@/components/ui/Icon";
+import { ACCEPTED_IMAGES, imageProblem, sizeLabel } from "@/lib/chart-image";
 import { DIRECTION_LABEL, DIRECTIONS, type Direction } from "@/lib/domain/direction";
+import { ROUTES } from "@/lib/routes";
+import { setDraft } from "@/lib/signal-draft";
 import s from "./NewSignalPlate.module.css";
 
-const ACCEPTED = ["image/png", "image/jpeg", "image/webp"];
-const MAX_BYTES = 10 * 1024 * 1024;
-
 interface Chosen {
+  file: File;
   url: string;
   name: string;
   size: string;
@@ -24,14 +25,9 @@ interface Chosen {
 const noSubscribe = () => () => {};
 const pasteKeyOnClient = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl");
 
-function sizeLabel(bytes: number): string {
-  return bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
 /**
  * The New signal launch plate (design canvas, Main and Phone): pick Long or Short, then paste,
- * drop or choose the chart. The image stays in the browser; reading its levels needs the backend
- * (PRD §6.5), so "Read levels" only says so for now.
+ * drop or choose the chart. "Read levels" hands the chart to the confirmation screen.
  */
 export function NewSignalPlate({
   title,
@@ -54,20 +50,14 @@ export function NewSignalPlate({
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const pasteKey = useSyncExternalStore(noSubscribe, pasteKeyOnClient, () => "Ctrl");
-  const notify = usePendingBackend();
+  const router = useRouter();
 
   const accept = useCallback((file: File) => {
-    if (!ACCEPTED.includes(file.type)) {
-      setError("That file isn't a PNG, JPG or WebP image.");
-      return;
-    }
-    if (file.size > MAX_BYTES) {
-      setError(`That image is ${sizeLabel(file.size)}. The limit is 10 MB.`);
-      return;
-    }
-    setError(null);
+    const problem = imageProblem(file);
+    setError(problem);
+    if (problem) return;
     // The effect below revokes the previous preview URL once this one replaces it.
-    setChosen({ url: URL.createObjectURL(file), name: file.name || "Pasted image", size: sizeLabel(file.size) });
+    setChosen({ file, url: URL.createObjectURL(file), name: file.name || "Pasted image", size: sizeLabel(file.size) });
   }, []);
 
   useEffect(() => {
@@ -126,7 +116,7 @@ export function NewSignalPlate({
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPTED.join(",")}
+          accept={ACCEPTED_IMAGES.join(",")}
           className="sr-only"
           tabIndex={-1}
           aria-hidden="true"
@@ -146,7 +136,14 @@ export function NewSignalPlate({
               <span className={s.fileName}>{chosen.name}</span> · {chosen.size} · {word}
             </p>
             <div className={s.chosenActions}>
-              <button type="button" className={s.primary} onClick={() => notify("Reading the chart")}>
+              <button
+                type="button"
+                className={s.primary}
+                onClick={() => {
+                  setDraft(direction, chosen.file);
+                  router.push(ROUTES.confirmSignal);
+                }}
+              >
                 Read levels
               </button>
               <button type="button" className={s.secondary} onClick={() => inputRef.current?.click()}>

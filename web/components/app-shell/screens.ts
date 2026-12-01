@@ -32,11 +32,11 @@ export const NAV_SCREENS: readonly NavScreen[] = [
 
 /**
  * Which tab a path belongs to. A signal's detail page sits under History, since that is
- * where it is opened from.
+ * where it is opened from; the steps of a new signal stay under New signal.
  */
 export function currentScreen(pathname: string | null): NavScreen["id"] | null {
   if (!pathname) return null;
-  if (pathname === ROUTES.newSignal) return "newSignal";
+  if (pathname === ROUTES.newSignal || pathname.startsWith(`${ROUTES.newSignal}/`)) return "newSignal";
   if (pathname.startsWith("/signals/")) return "history";
   const match = NAV_SCREENS.find((screen) => pathname === screen.href || pathname.startsWith(`${screen.href}/`));
   return match?.id ?? null;

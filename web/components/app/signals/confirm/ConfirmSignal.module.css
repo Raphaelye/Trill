@@ -1,0 +1,276 @@
+/* Desktop: the chart stays in view on the left while the levels and accounts scroll beside it. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+  align-items: start;
+  gap: 16px;
+}
+
+.chartCard {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 28px;
+  background: var(--trill-white);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(720px, calc(100svh - 120px));
+  border-radius: 22px;
+  background: var(--trill-field);
+  object-fit: cover;
+  object-position: 50% 32%;
+}
+
+.chartLinks {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: var(--trill-cyan-text);
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 160ms ease-out;
+}
+
+.textLink:hover {
+  text-decoration-color: currentColor;
+}
+
+.textLink:focus-visible,
+.executeButton:focus-visible,
+.emptyLink:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.imageError {
+  margin: 0 8px 8px;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+  font-size: 14px;
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Execute stays within reach at the bottom of the screen while the accounts scroll. */
+.execute {
+  position: sticky;
+  bottom: 16px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 20px 20px 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+  box-shadow: var(--trill-float-shadow);
+}
+
+.executeRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.totalLabel {
+  color: var(--trill-muted-on-silver);
+  font-size: 14px;
+}
+
+.totalValue {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.mono {
+  font-family: var(--trill-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.executeButton {
+  margin-left: auto;
+  min-height: 52px;
+  padding: 0 28px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-size: 17px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.executeButton:hover:not(:disabled) {
+  background: var(--trill-cyan-hover);
+}
+
+.executeButton:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.executeButton:disabled {
+  background: var(--trill-field);
+  color: var(--trill-meta);
+  cursor: not-allowed;
+}
+
+.executeNote {
+  color: var(--trill-muted-on-silver);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.executeNoteProblem {
+  color: var(--trill-stop-text);
+}
+
+/* No chart in hand (a reload clears it until charts are stored). */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+  text-align: center;
+}
+
+.emptyIcon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 999px;
+  background: var(--trill-field);
+}
+
+.emptyTitle {
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.emptyText {
+  max-width: 420px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+}
+
+.emptyLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.emptyLink:hover {
+  background: var(--trill-cyan-hover);
+}
+
+@media (max-width: 899px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .chartCard {
+    position: static;
+    border-radius: 24px;
+  }
+
+  .chart {
+    height: 220px;
+    max-height: none;
+    border-radius: 18px;
+  }
+
+  .side {
+    gap: 12px;
+  }
+
+  .execute {
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    gap: 10px;
+    padding: 16px;
+    border-radius: 24px;
+  }
+
+  .executeRow {
+    gap: 12px;
+  }
+
+  .totalRisk {
+    margin-left: auto;
+    align-items: flex-end;
+  }
+
+  .totalLabel {
+    font-size: 13px;
+  }
+
+  .totalValue {
+    font-size: 19px;
+  }
+
+  .executeButton {
+    flex: 1 1 100%;
+    margin-left: 0;
+  }
+
+  .executeNote {
+    font-size: 13px;
+  }
+
+  .empty {
+    padding: 32px 16px;
+    border-radius: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .executeButton:active:not(:disabled) {
+    transform: none;
+  }
+}

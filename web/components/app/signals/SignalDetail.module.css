@@ -4,6 +4,64 @@
   gap: 16px;
 }
 
+.intro {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.note {
+  max-width: 640px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+/* Every account skipped: say so once, with the reasons grouped (PRD §8). */
+.nonePlaced {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+  padding: 20px 20px 20px 24px;
+  border-radius: 24px;
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.nonePlacedText {
+  flex: 1 1 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.nonePlacedText strong {
+  font-weight: 600;
+}
+
+.nonePlacedTitle {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.nonePlacedButton {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.nonePlacedButton:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
 .summary {
   display: flex;
   align-items: center;
@@ -212,14 +270,26 @@
 
 .logHead {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+}
+
+.logName {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .account {
   font-size: 16px;
   font-weight: 600;
+}
+
+.orderLine {
+  color: var(--trill-meta);
+  font-size: 14px;
 }
 
 .logFigures {
@@ -292,11 +362,37 @@
     padding: 16px;
   }
 
+  /* Phones put the outcome first and the chart after it (design canvas, PhoneResults). */
   .chartCard {
+    order: 1;
     padding: 8px;
   }
 
   .chart {
     height: 250px;
+  }
+
+  .intro {
+    padding: 0 4px;
+  }
+
+  .summary {
+    padding: 0;
+  }
+
+  .note {
+    font-size: 14px;
+  }
+
+  .nonePlaced {
+    padding: 16px;
+  }
+
+  .nonePlacedText {
+    font-size: 14px;
+  }
+
+  .nonePlacedButton {
+    flex: 1 1 100%;
   }
 }

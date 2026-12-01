@@ -15,12 +15,17 @@ export const ROUTES = {
   accounts: "/accounts",
   connectAccount: "/accounts/connect",
   newSignal: "/signals/new",
+  /** Step two of a new signal: check the levels, pick accounts, execute. */
+  confirmSignal: "/signals/new/confirm",
   history: "/history",
   settings: "/settings",
   settingsProfile: "/settings/profile",
   settingsSecurity: "/settings/security",
   settingsPlan: "/settings/plan",
   settingsLegal: "/settings/legal",
+
+  /** POST a chart image and direction; answers with the levels read from it. */
+  apiChartRead: "/api/chart/read",
 } as const;
 
 export function accountHref(accountId: string): string {

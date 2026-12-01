@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import Link from "next/link";
 import { BrandMark } from "@/components/brand/BrandMark";
+import { getExecutionPaused } from "@/lib/app-data/queries";
 import { BRAND_NAME } from "@/lib/brand";
 import { ROUTES } from "@/lib/routes";
 import { AccountMenu } from "./AccountMenu";
@@ -19,8 +20,8 @@ import s from "./AppShell.module.css";
  */
 export function AppShell({ children }: { children: ReactNode }) {
   return (
-    // TODO(backend): read the stored pause state for the user.
-    <ExecutionProvider initialPaused={false}>
+    // Started here, not awaited: the pause controls stream it in, so the shell never waits on it.
+    <ExecutionProvider paused={getExecutionPaused()}>
       <PendingBackendProvider>
         <div className={s.shell}>
           <a href="#main" className={s.skip}>

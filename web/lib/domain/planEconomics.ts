@@ -17,8 +17,11 @@ export const COST_ASSUMPTIONS = {
   metaapiAccountMonthUsd: 20,
   /** MetaApi bills at least this many hours every time an account starts (MetaApi docs FAQ). */
   metaapiMinimumHoursPerStart: 6,
-  /** Reading one chart screenshot with OpenAI, retry included. PLACEHOLDER: set it from OpenAI usage. */
-  parseUsdPerSignal: 0.02,
+  /**
+   * Reading the chart for one signal. Measured 2026-12-01 on gpt-6.2-sol (lib/chart-reader/read.ts):
+   * $0.003–0.005 a read at OpenAI's standard prices; doubled to cover a replaced image or a retry.
+   */
+  parseUsdPerSignal: 0.01,
   /** Card fees per charge. Conservative until the payment provider is chosen. */
   paymentFeeRate: 0.05,
   paymentFeeFixedUsd: 0.5,

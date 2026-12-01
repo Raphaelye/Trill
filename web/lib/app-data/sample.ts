@@ -2,10 +2,10 @@ import { DEFAULT_RISK_SETTINGS, type ConnectionStatus, type RiskSettings, type T
 import type { Direction } from "@/lib/domain/direction";
 import type { Execution, ExecutionStatus, OrderType } from "@/lib/domain/executions";
 import { PLANS } from "@/lib/domain/plans";
-import type { PriceLevels, Signal } from "@/lib/domain/signals";
+import type { ParseResult, PriceLevels, Signal } from "@/lib/domain/signals";
 import { formatSkipReason, type SkipReasonCode } from "@/lib/domain/skipReasons";
 import { signalPeriodStart } from "./derive";
-import type { AccountView, AppData, ExecutionView, SignalView } from "./types";
+import type { AccountView, AppData, ExecutionView, MarketView, SignalDraft, SignalView } from "./types";
 
 /**
  * SAMPLE DATA, shown until the backend exists (PRD §10 tables, MetaApi snapshots).
@@ -290,6 +290,128 @@ function sampleSignals(now: Date, accounts: AccountView[]): SignalView[] {
       executions,
     };
   });
+}
+
+/**
+ * Symbol specs and quotes, as MetaApi would report them for USD accounts. Tick values are the
+ * ones the sample lots above were sized with: XAUUSD 0.26 lots × 1,898 ticks × $1 = $493.48.
+ */
+const MARKET: Record<string, MarketView> = {
+  XAUUSD: {
+    spec: { symbol: "XAUUSD", digits: 2, tickSize: 0.01, tickValue: 1, volumeMin: 0.01, volumeStep: 0.01, volumeMax: 100, stopsLevel: 0 },
+    quote: { bid: 3921.4, ask: 3921.6 },
+    driftPoints: 100,
+  },
+  EURUSD: {
+    spec: { symbol: "EURUSD", digits: 5, tickSize: 0.00001, tickValue: 1, volumeMin: 0.01, volumeStep: 0.01, volumeMax: 100, stopsLevel: 0 },
+    quote: { bid: 1.08412, ask: 1.08419 },
+    driftPoints: 20,
+  },
+  GBPJPY: {
+    spec: { symbol: "GBPJPY", digits: 3, tickSize: 0.001, tickValue: 0.6417, volumeMin: 0.01, volumeStep: 0.01, volumeMax: 100, stopsLevel: 0 },
+    quote: { bid: 191.31, ask: 191.334 },
+    driftPoints: 30,
+  },
+  USDJPY: {
+    spec: { symbol: "USDJPY", digits: 3, tickSize: 0.001, tickValue: 0.6393, volumeMin: 0.01, volumeStep: 0.01, volumeMax: 100, stopsLevel: 0 },
+    quote: { bid: 156.38, ask: 156.395 },
+    driftPoints: 30,
+  },
+  NAS100: {
+    spec: { symbol: "NAS100", digits: 1, tickSize: 0.1, tickValue: 0.1, volumeMin: 0.01, volumeStep: 0.01, volumeMax: 50, stopsLevel: 0 },
+    quote: { bid: 18262.4, ask: 18263.6 },
+    driftPoints: 50,
+  },
+};
+
+/**
+ * Confirmation-screen previews, opened with /signals/new/confirm?sample=…: the chart reader's
+ * answers for the landing page's XAUUSD Short chart, plus the states the design canvas shows.
+ */
+export type DraftSample = "read" | "verify" | "wrong-tab" | "no-box" | "reading" | "near";
+
+export const DRAFT_SAMPLES: readonly DraftSample[] = ["read", "verify", "wrong-tab", "no-box", "reading", "near"];
+
+const XAUUSD_READ: ParseResult = {
+  symbol: "XAUUSD",
+  entry: 3928.58,
+  stopLoss: 3947.56,
+  takeProfit: 3786.22,
+  confidence: { symbol: 0.98, entry: 0.96, stopLoss: 0.95, takeProfit: 0.93 },
+  timeframe: "2H",
+  notes: null,
+};
+
+export function sampleDraft(kind: DraftSample): SignalDraft {
+  const base = {
+    direction: "short" as Direction,
+    imageUrl: "/hero/chart-short.jpg",
+    imageAlt: "Sample XAUUSD 2H chart with a short position box: Entry 3,928.58, SL 3,947.56, TP 3,786.22",
+  };
+  switch (kind) {
+    case "verify":
+      return {
+        ...base,
+        parse: { status: "read", result: { ...XAUUSD_READ, confidence: { ...XAUUSD_READ.confidence, stopLoss: 0.58 } } },
+      };
+    case "wrong-tab":
+      return { ...base, direction: "long", parse: { status: "read", result: XAUUSD_READ } };
+    case "no-box":
+      return { ...base, parse: { status: "no_box" } };
+    case "reading":
+      return { ...base, parse: { status: "reading" } };
+    default:
+      return { ...base, parse: { status: "read", result: XAUUSD_READ } };
+  }
+}
+
+/** "near" moves gold to 0.48 under Entry, inside the drift tolerance, so Market or Sell limit is offered. */
+export function sampleMarket(kind: DraftSample | null): Record<string, MarketView> {
+  if (kind !== "near") return MARKET;
+  return { ...MARKET, XAUUSD: { ...MARKET.XAUUSD, quote: { bid: 3928.1, ask: 3928.3 } } };
+}
+
+/** Where Confirm goes in a sample run: the same XAUUSD Short, as it was being placed. */
+export const SAMPLE_RESULTS_SIGNAL_ID = "s-1047";
+
+/**
+ * Execution-results previews on a signal's page, opened with /signals/[id]?sample=…: orders
+ * still going out, one failed, or every account skipped at run time.
+ */
+export type OutcomeSample = "live" | "failed" | "none";
+
+export function sampleOutcome(view: SignalView, kind: OutcomeSample): SignalView {
+  const atBroker = (e: ExecutionView) => e.status !== "skipped" && e.status !== "failed";
+  const sent = view.executions.filter(atBroker);
+  const lastSent = sent[sent.length - 1];
+  const executions = view.executions.map((e): ExecutionView => {
+    if (kind === "none") {
+      return {
+        ...e,
+        status: "skipped",
+        lotSize: 0,
+        riskAmount: 0,
+        brokerOrderId: null,
+        fillPrice: null,
+        code: { kind: "skip", code: "MARKET_CLOSED" },
+        message: formatSkipReason("MARKET_CLOSED"),
+      };
+    }
+    if (!atBroker(e) || e === sent[0]) return e;
+    if (kind === "live") return { ...e, status: "placing", brokerOrderId: null, fillPrice: null };
+    if (e === lastSent) {
+      return {
+        ...e,
+        status: "failed",
+        brokerOrderId: null,
+        fillPrice: null,
+        code: { kind: "error", code: "TRADE_RETCODE_PRICE_OFF" },
+        message: "The broker rejected the order (off quotes).",
+      };
+    }
+    return e;
+  });
+  return { ...view, signal: { ...view.signal, status: kind === "live" ? "executing" : "completed" }, executions };
 }
 
 export function buildSampleData(now: Date, scenario: SampleScenario): AppData {

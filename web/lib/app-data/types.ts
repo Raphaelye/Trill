@@ -1,7 +1,9 @@
 import type { AccountSnapshot, TradingAccount } from "@/lib/domain/accounts";
+import type { Direction } from "@/lib/domain/direction";
 import type { Execution } from "@/lib/domain/executions";
 import type { PlanId } from "@/lib/domain/plans";
-import type { PriceLevels, Signal } from "@/lib/domain/signals";
+import type { ParseResult, PriceLevels, Signal } from "@/lib/domain/signals";
+import type { Quote, SymbolSpec } from "@/lib/domain/symbols";
 
 /**
  * What the signed-in screens render. Each view wraps a domain record with the figures a screen
@@ -53,4 +55,42 @@ export interface AppData {
   /** Newest first. */
   signals: SignalView[];
   plan: PlanUsage;
+}
+
+/** A symbol's spec and live quote, for sizing and the order type on the confirmation screen. */
+export interface MarketView {
+  spec: SymbolSpec;
+  quote: Quote;
+  /**
+   * Distance from Entry, in points, inside which the trader picks Market or a pending order.
+   * Provisional: the PRD keeps drift tolerance per account and symbol class, still to be defined.
+   */
+  driftPoints: number;
+}
+
+/** Where reading the chart got to (PRD §6.5, §9.1). */
+export type ParseState =
+  | { status: "reading" }
+  | { status: "read"; result: ParseResult }
+  /** Not a chart, or no position box found: manual entry with the image beside it. */
+  | { status: "no_box" }
+  /**
+   * The reader is down, timed out, or answered badly twice: manual entry, so the trader is never
+   * blocked. `message` replaces the default line when there is something more useful to say.
+   */
+  | { status: "unavailable"; message?: string };
+
+/** A signal between choosing the chart and confirming it. */
+export interface SignalDraft {
+  direction: Direction;
+  imageUrl: string;
+  imageAlt: string;
+  parse: ParseState;
+}
+
+export interface ConfirmData {
+  accounts: AccountView[];
+  plan: PlanUsage;
+  /** Keyed by our symbol. */
+  market: Record<string, MarketView>;
 }

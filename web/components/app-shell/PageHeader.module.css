@@ -88,6 +88,33 @@
   gap: 8px;
 }
 
+.desktopOnly {
+  display: contents;
+}
+
+.headerLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.headerLink:hover {
+  background: var(--trill-field);
+}
+
+.headerLink:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
 .flow {
   display: flex;
   align-items: flex-end;
@@ -189,6 +216,10 @@
 
   .phoneOnly {
     display: contents;
+  }
+
+  .desktopOnly {
+    display: none;
   }
 
   .subEnd {

@@ -21,11 +21,20 @@ const STATUS_TONE: Record<ConnectionStatus, string> = {
   auth_failed: s.toneProblem,
 };
 
-export function StatusPill({ status, small = false }: { status: ConnectionStatus; small?: boolean }) {
+export function StatusPill({
+  status,
+  small = false,
+  label,
+}: {
+  status: ConnectionStatus;
+  small?: boolean;
+  /** In place of the status's own word, e.g. "Starting" for an idle account started for a signal. */
+  label?: string;
+}) {
   return (
     <span className={`${s.status} ${STATUS_TONE[status]} ${small ? s.small : ""}`}>
       <span className={s.statusDot} aria-hidden="true" />
-      {CONNECTION_LABEL[status]}
+      {label ?? CONNECTION_LABEL[status]}
     </span>
   );
 }
@@ -66,10 +75,14 @@ const OUTCOME_TONE: Record<ExecutionStatus, string> = {
   unconfirmed: s.outcomeProblem,
 };
 
+/** Statuses still on their way to the broker: their chip carries a slow pulse. */
+const LIVE: ReadonlySet<ExecutionStatus> = new Set(["queued", "placing", "delayed"]);
+
 /** One account's outcome on a signal: "FTMO Challenge · Placed", or the bare status. */
 export function OutcomeChip({ status, account }: { status: ExecutionStatus; account?: string }) {
   return (
     <span className={`${s.outcome} ${OUTCOME_TONE[status]}`}>
+      {LIVE.has(status) && <span className={s.liveDot} aria-hidden="true" />}
       {account ? (
         <>
           {account} <span className={s.outcomeStatus}>· {EXECUTION_LABEL[status]}</span>

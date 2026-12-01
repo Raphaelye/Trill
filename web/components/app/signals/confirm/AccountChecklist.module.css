@@ -1,0 +1,350 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.headText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.summary {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+}
+
+.headActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pill,
+.connect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 160ms ease-out;
+}
+
+.pill:hover:not(:disabled),
+.connect:hover {
+  background: var(--trill-field-hover);
+}
+
+.pill:disabled {
+  color: var(--trill-meta);
+  cursor: not-allowed;
+}
+
+.connect {
+  align-self: flex-start;
+  background: var(--trill-cyan);
+}
+
+.connect:hover {
+  background: var(--trill-cyan-hover);
+}
+
+.pill:focus-visible,
+.connect:focus-visible,
+.check input:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+/* The list sizes itself to its own width: a table row when there is room, stacked when not. */
+.table {
+  container-type: inline-size;
+}
+
+.list {
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 112px 64px 104px 108px;
+  grid-template-areas:
+    "check name connection lots risk chip"
+    ". note note note note note";
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--trill-rule);
+}
+
+.columns {
+  padding: 4px 0 8px;
+  border-top: 0;
+  color: var(--trill-meta);
+  font-size: 13px;
+}
+
+.hName {
+  grid-area: name;
+}
+
+.hConnection {
+  grid-area: connection;
+}
+
+.hLots {
+  grid-area: lots;
+  text-align: right;
+}
+
+.hRisk {
+  grid-area: risk;
+  text-align: right;
+}
+
+.check {
+  grid-area: check;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--trill-cyan);
+  cursor: pointer;
+}
+
+.check input:disabled {
+  cursor: not-allowed;
+}
+
+.name {
+  grid-area: name;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.locked .name {
+  cursor: default;
+}
+
+.nameLine {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.label {
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.locked .label {
+  color: var(--trill-muted-on-silver);
+}
+
+.meta {
+  color: var(--trill-meta);
+  font-size: 14px;
+}
+
+.connection {
+  grid-area: connection;
+}
+
+/* Desktop: lots and risk sit in their own columns, named for screen readers only. */
+.figures {
+  display: contents;
+}
+
+.lots,
+.risk {
+  position: relative;
+  font-family: var(--trill-mono);
+  font-size: 15px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.lots {
+  grid-area: lots;
+}
+
+.risk {
+  grid-area: risk;
+}
+
+.unit {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.chip {
+  grid-area: chip;
+  justify-self: end;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-body-muted);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.chipOn {
+  background: var(--trill-cyan-tint);
+  color: var(--trill-cyan-text);
+}
+
+.note {
+  grid-area: note;
+  color: var(--trill-body-muted);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.action {
+  color: var(--trill-meta);
+}
+
+@container (max-width: 639px) {
+  .columns {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check name chip"
+      ". figures figures"
+      ". note note";
+    align-items: start;
+    gap: 6px 8px;
+    padding: 10px 0;
+  }
+
+  .list .row:first-child {
+    border-top-color: transparent;
+  }
+
+  .check {
+    margin-left: -10px;
+  }
+
+  .name {
+    padding-top: 2px;
+  }
+
+  .meta {
+    font-size: 13px;
+  }
+
+  .connection {
+    display: none;
+  }
+
+  .figures {
+    grid-area: figures;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+  }
+
+  .figuresEmpty {
+    display: none;
+  }
+
+  .lots,
+  .risk {
+    font-size: 14px;
+    text-align: left;
+  }
+
+  .unit {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    color: var(--trill-body-muted);
+    font-family: var(--trill-font);
+    font-weight: 400;
+  }
+
+  .chip {
+    margin-top: 2px;
+    padding: 2px 9px;
+    font-size: 12px;
+  }
+
+  .note {
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 899px) {
+  .card {
+    gap: 6px;
+    padding: 16px;
+    border-radius: 24px;
+  }
+
+  .head {
+    margin-bottom: 4px;
+  }
+
+  .title {
+    font-size: 19px;
+  }
+
+  .summary {
+    font-size: 14px;
+  }
+
+  .pill {
+    min-height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+}

@@ -12,8 +12,8 @@ import { ROUTES } from "@/lib/routes";
 export const metadata: Metadata = { title: "New signal" };
 
 /**
- * Focused flow, step one: direction and chart. Reading the chart, the confirmation screen and
- * Execute (PRD §6.5–6.8) need the backend and come next.
+ * Focused flow, step one: direction and chart. "Read levels" opens step two, the confirmation
+ * screen (/signals/new/confirm).
  */
 export default async function NewSignalPage() {
   await auth.protect();

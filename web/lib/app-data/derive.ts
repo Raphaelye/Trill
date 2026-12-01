@@ -44,6 +44,16 @@ const AT_RISK: ReadonlySet<ExecutionStatus> = new Set([
   "unconfirmed",
 ]);
 
+/**
+ * Symbols the trader can trade: mapped on at least one account and with market data. The
+ * symbol field offers these, and the chart reader picks from them.
+ */
+export function tradableSymbols(accounts: readonly AccountView[], market: Readonly<Record<string, unknown>>): string[] {
+  return [...new Set(accounts.flatMap((a) => Object.keys(a.account.risk.symbolMap)))]
+    .filter((symbol) => symbol in market)
+    .sort();
+}
+
 export function stopDistance(levels: PriceLevels): number {
   return Math.abs(levels.entry - levels.stopLoss);
 }
@@ -63,7 +73,7 @@ export function totalRisk(executions: readonly ExecutionView[]): number {
 
 /** The order type the signal went out as (all accounts share it; the first one is enough). */
 export function signalOrderType(view: SignalView): OrderType | null {
-  return view.executions.find((e) => AT_RISK.has(e.status))?.orderType ?? null;
+  return (view.executions.find((e) => AT_RISK.has(e.status)) ?? view.executions[0])?.orderType ?? null;
 }
 
 const SUMMARY_ORDER: readonly ExecutionStatus[] = [
@@ -92,6 +102,64 @@ export function outcomeSummary(executions: readonly ExecutionView[]): string {
       return `${counts.get(status)} ${label}${SUMMARY_SUFFIX[status] ?? ""}`;
     })
     .join(" · ");
+}
+
+/** Orders still on their way to the broker; the signal's page updates as they land. */
+const IN_PROGRESS: ReadonlySet<ExecutionStatus> = new Set(["queued", "placing", "delayed"]);
+
+export function isInProgress(executions: readonly ExecutionView[]): boolean {
+  return executions.some((e) => IN_PROGRESS.has(e.status));
+}
+
+/** Nothing reached a broker and nothing is left to retry: every account was skipped. */
+export function nonePlaced(executions: readonly ExecutionView[]): boolean {
+  return executions.length > 0 && executions.every((e) => e.status === "skipped");
+}
+
+function count(executions: readonly ExecutionView[], status: ExecutionStatus): number {
+  return executions.filter((e) => e.status === status).length;
+}
+
+/**
+ * The heading of a signal's page: where its orders stand (design canvas, Results).
+ * "Placing orders", "Orders placed", "1 order failed", "No orders were placed".
+ */
+export function outcomeTitle(executions: readonly ExecutionView[]): string {
+  if (isInProgress(executions)) return "Placing orders";
+  if (nonePlaced(executions)) return "No orders were placed";
+  const failed = count(executions, "failed");
+  if (failed > 0) return failed === 1 ? "1 order failed" : `${failed} orders failed`;
+  const unconfirmed = count(executions, "unconfirmed");
+  if (unconfirmed > 0) return unconfirmed === 1 ? "1 order to check" : `${unconfirmed} orders to check`;
+  const sent = executions.filter((e) => AT_RISK.has(e.status));
+  const allFilled = sent.every((e) => e.status === "filled");
+  if (sent.length === 1) return allFilled ? "Order filled" : "Order placed";
+  return allFilled ? "Orders filled" : "Orders placed";
+}
+
+/** One line under the heading about what happens next, or null when nothing needs saying. */
+export function outcomeNote(executions: readonly ExecutionView[]): string | null {
+  if (isInProgress(executions)) return "You can leave this page. Orders keep going and show up in History.";
+  const failed = executions.filter((e) => e.status === "failed").map((e) => e.accountLabel);
+  if (failed.length > 0) return `Retry sends the order to ${failed.join(" and ")} only.`;
+  if (executions.some((e) => e.status === "placed")) {
+    return "Pending orders fill at your broker if price reaches Entry.";
+  }
+  return null;
+}
+
+/** Skip reasons grouped by message, for the "No orders were placed" summary (PRD §8). */
+export function skipGroups(
+  executions: readonly ExecutionView[],
+): { message: string; action: string | null; accounts: string[] }[] {
+  const groups = new Map<string, { message: string; action: string | null; accounts: string[] }>();
+  for (const e of executions) {
+    if (e.status !== "skipped" || !e.message) continue;
+    const group = groups.get(e.message) ?? { message: e.message, action: executionAction(e), accounts: [] };
+    group.accounts.push(e.accountLabel);
+    groups.set(e.message, group);
+  }
+  return [...groups.values()];
 }
 
 /** A failed or unconfirmed order needs the trader; a skip is expected and does not. */
