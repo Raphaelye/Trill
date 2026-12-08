@@ -16,11 +16,15 @@ export interface AccountView {
   snapshot: AccountSnapshot | null;
   /** Shown in place of the live balance while there is no snapshot. */
   lastKnownBalance: number | null;
+  /** The account currency; empty until the account has reached its broker once. */
   currency: string;
   isDemo: boolean;
-  openTrades: number;
-  /** Today's realised plus floating loss, as a percent of balance. */
-  dailyLossPct: number;
+  /** Why the account is offline, in words for the trader. */
+  statusReason: string | null;
+  /** Open positions; null until read from MetaApi. */
+  openTrades: number | null;
+  /** Today's realised plus floating loss, as a percent of balance; null until read from MetaApi. */
+  dailyLossPct: number | null;
 }
 
 export interface ExecutionView extends Execution {
@@ -62,10 +66,31 @@ export interface MarketView {
   spec: SymbolSpec;
   quote: Quote;
   /**
-   * Distance from Entry, in points, inside which the trader picks Market or a pending order.
-   * Provisional: the PRD keeps drift tolerance per account and symbol class, still to be defined.
+   * Distance from Entry, in points, inside which the trader picks Market or a pending order: the
+   * account's own tolerance for the symbol, else driftPointsFor's default (lib/domain/risk.ts).
    */
   driftPoints: number;
+}
+
+/** One online account as its broker reported it a moment ago (readConfirmMarket). */
+export interface LiveAccount {
+  /** False when the broker couldn't be asked at all; the account is then treated as offline. */
+  reached: boolean;
+  connected: boolean;
+  investor: boolean;
+  tradeAllowed: boolean;
+  balance: number;
+  openTrades: number;
+  dailyLossPct: number;
+  /** This broker's spec and quote for the symbol asked about; null when it has none. */
+  market: (MarketView & { tradable: boolean }) | null;
+}
+
+/** The confirmation screen's live reading for one symbol, refreshed every few seconds. */
+export interface LiveMarket {
+  symbol: string | null;
+  /** By account ID; only enabled accounts Trill has as online are read. */
+  accounts: Record<string, LiveAccount>;
 }
 
 /** Where reading the chart got to (PRD §6.5, §9.1). */
@@ -91,6 +116,13 @@ export interface SignalDraft {
 export interface ConfirmData {
   accounts: AccountView[];
   plan: PlanUsage;
-  /** Keyed by our symbol. */
+  /** Symbols the trader's accounts can trade: the symbol field offers these. */
+  symbols: string[];
+  /**
+   * True for the trader's own accounts: specs, quotes and figures come from their brokers while
+   * the screen is open (LiveMarket). False for the `?sample=` previews, which use `market`.
+   */
+  live: boolean;
+  /** Sample specs and quotes keyed by our symbol; empty when `live`. */
   market: Record<string, MarketView>;
 }

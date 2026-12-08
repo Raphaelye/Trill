@@ -1,0 +1,229 @@
+/*
+ * The shell of components/app/signals/confirm/FinalCheck.module.css, shared by ConfirmDialog (a
+ * plain question) and EditDialog (a small form).
+ */
+.dialog {
+  width: calc(100% - 32px);
+  max-width: 440px;
+  max-height: calc(100svh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--trill-ink);
+  overflow: visible;
+}
+
+.dialog[open] {
+  animation: dialog-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.dialog::backdrop {
+  background: rgb(11 26 32 / 0.45);
+}
+
+.dialog[open]::backdrop {
+  animation: fade-in 200ms ease-out;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-height: inherit;
+  padding: 24px;
+  border-radius: 28px;
+  background: var(--trill-white);
+  box-shadow: var(--trill-float-shadow);
+  overflow-y: auto;
+}
+
+.grabber {
+  display: none;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.title {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.text {
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.error {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}
+
+.cancel,
+.confirm {
+  flex: 1 1 0;
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.cancel {
+  background: var(--trill-field);
+  color: var(--trill-ink);
+}
+
+.cancel:hover {
+  background: var(--trill-field-hover);
+}
+
+.confirm {
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+}
+
+.confirm:hover {
+  background: var(--trill-cyan-hover);
+}
+
+.confirm.danger {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+.confirm.danger:hover {
+  background: #f0d3d0;
+}
+
+/* EditDialog: its fields, and a quiet extra action (Remove) under them. */
+.fields {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.extra {
+  justify-self: start;
+  align-self: flex-start;
+  min-height: 44px;
+  padding: 0 4px;
+  color: var(--trill-stop-text);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.extra:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+.extra:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.cancel:disabled,
+.confirm:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.cancel:active:not(:disabled),
+.confirm:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.cancel:focus-visible,
+.confirm:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 899px) {
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: 92svh;
+    margin: auto 0 0;
+  }
+
+  .dialog[open] {
+    animation: sheet-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .body {
+    gap: 16px;
+    padding: 8px 16px calc(20px + env(safe-area-inset-bottom));
+    border-radius: 28px 28px 0 0;
+    box-shadow: none;
+  }
+
+  .grabber {
+    display: block;
+    width: 36px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 999px;
+    background: #d3d7da;
+  }
+
+  .title {
+    font-size: 22px;
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open],
+  .dialog[open]::backdrop {
+    animation: none;
+  }
+
+  .cancel:active:not(:disabled),
+  .confirm:active:not(:disabled) {
+    transform: none;
+  }
+}

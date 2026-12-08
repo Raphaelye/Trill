@@ -3,9 +3,9 @@
 import { auth } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { refresh } from "next/cache";
-import { headers } from "next/headers";
 import { unstable_rethrow } from "next/navigation";
 import { db, hasDatabase, schema } from "@/lib/db";
+import { clientIp } from "./requestInfo";
 import { ensureUser } from "./users";
 
 /**
@@ -14,12 +14,6 @@ import { ensureUser } from "./users";
  */
 
 export type ActionResult<T> = { ok: true; value: T } | { ok: false; message: string };
-
-/** The caller's IP for the audit log, as the proxy in front of the app reports it. */
-async function clientIp(): Promise<string | null> {
-  const forwarded = (await headers()).get("x-forwarded-for");
-  return forwarded?.split(",")[0]?.trim() || null;
-}
 
 /**
  * Pause or resume all execution (PRD §6.11), with an audit entry (§12) in the same batch, so the

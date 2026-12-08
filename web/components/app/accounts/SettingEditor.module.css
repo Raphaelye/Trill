@@ -1,0 +1,116 @@
+/* Figures and symbols in the editors use the app's mono, like everywhere they're shown. */
+.number,
+.symbolInput {
+  font-family: var(--trill-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 2px 0 14px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-family: var(--trill-mono);
+  font-size: 14px;
+}
+
+.chipRemove {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  color: var(--trill-body-muted);
+  transition: background-color 160ms ease-out;
+}
+
+.chipRemove:hover {
+  background: var(--trill-field-hover);
+  color: var(--trill-ink);
+}
+
+.chipRemove:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 1px;
+}
+
+/* The field and its Add button on one line; the button sits level with the input. */
+.addRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: start;
+}
+
+.addButton {
+  min-height: 52px;
+  margin-top: 31px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 16px;
+  font-weight: 500;
+  transition:
+    background-color 160ms ease-out,
+    transform 160ms ease-out;
+}
+
+.addButton:hover {
+  background: var(--trill-field-hover);
+}
+
+.addButton:active {
+  transform: scale(0.97);
+}
+
+.addButton:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.offers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Suggested symbols: an outline, so they read as "not added yet" beside the filled chips. */
+.offer {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px var(--trill-control-line); /* taste-skill-ignore */
+  color: var(--trill-body-muted);
+  font-family: var(--trill-mono);
+  font-size: 14px;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.offer:hover {
+  background: var(--trill-field);
+  color: var(--trill-ink);
+}
+
+.offer:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .addButton:active {
+    transform: none;
+  }
+}

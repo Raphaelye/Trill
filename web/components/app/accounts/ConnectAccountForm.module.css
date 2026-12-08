@@ -10,71 +10,54 @@
   align-items: start;
 }
 
-.platform {
-  display: grid;
-  gap: 8px;
-  border: 0;
-}
-
-.legend {
-  margin-bottom: 8px;
-  color: var(--trill-ink);
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.segment {
-  display: inline-flex;
-  justify-self: start;
-  gap: 4px;
-  padding: 4px;
-  border-radius: 999px;
-  background: var(--trill-field);
-}
-
-.option {
-  position: relative;
-  display: inline-flex;
-  cursor: pointer;
-}
-
-.option input {
-  position: absolute;
-  opacity: 0;
-  inset: 0;
-  cursor: pointer;
-}
-
-.option span {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 24px;
-  border-radius: 999px;
-  color: var(--trill-muted-on-silver);
-  font-size: 15px;
-  font-weight: 500;
-  transition:
-    background-color 160ms ease-out,
-    color 160ms ease-out;
-}
-
-.option input:checked + span {
-  background: var(--trill-white);
-  color: var(--trill-ink);
-}
-
-.option input:focus-visible + span {
-  outline: 2px solid var(--trill-focus);
-  outline-offset: 2px;
-}
-
 .blocked {
   padding: 10px 14px;
   border-radius: 14px;
   background: var(--trill-field);
   color: var(--trill-body-muted);
   font-size: 15px;
+}
+
+.message {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.suggestion {
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-family: var(--trill-mono);
+  font-size: 14px;
+  transition: background-color 160ms ease-out;
+}
+
+.suggestion:hover {
+  background: var(--trill-field-hover);
+}
+
+.suggestion:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
 }
 
 .submit {
@@ -84,26 +67,31 @@
   padding: 0 28px;
 }
 
+.progress {
+  color: var(--trill-body-muted);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.elapsed {
+  color: var(--trill-meta);
+  font-family: var(--trill-mono);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
 @media (max-width: 639px) {
   .pair {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .segment {
-    justify-self: stretch;
-  }
-
-  .option {
-    flex: 1 1 0;
-  }
-
-  .option span {
-    width: 100%;
-    justify-content: center;
-  }
-
   .submit {
     justify-self: stretch;
     width: 100%;
+  }
+
+  .actions {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

@@ -49,13 +49,20 @@ console.log(
   `One heavy customer, one account, per month: ${HEAVY_USE.sessionsPerDay} sessions a day, ` +
     `${HEAVY_USE.tradingDaysPerMonth} trading days, signals at the plan limit.`,
 );
+const rate = (value) => `$${value.toFixed(4)}`;
 console.log(
-  `MetaApi ${usd(COST_ASSUMPTIONS.metaapiAccountMonthUsd)} per always-on account a month (placeholder), ` +
+  `MetaApi ${rate(COST_ASSUMPTIONS.metaapiDeployedUsdPerHour)}/h deployed + ` +
+    `${rate(COST_ASSUMPTIONS.metaapiPerDeploymentUsd)} per deployment, ` +
+    `${rate(COST_ASSUMPTIONS.metaapiUndeployedUsdPerHour)}/h idle; ` +
     `${usd(COST_ASSUMPTIONS.parseUsdPerSignal)} per screenshot, ` +
     `card fees ${COST_ASSUMPTIONS.paymentFeeRate * 100}% + ${usd(COST_ASSUMPTIONS.paymentFeeFixedUsd)}. ` +
     `Floor: ${HEAVY_USE.minGrossMargin * 100}% margin, Free under ${usd(HEAVY_USE.maxFreeCustomerUsd)}.`,
 );
 console.table(rows);
+console.log(
+  `Not in the table: ${usd(COST_ASSUMPTIONS.metaapiAddAccountUsd)} once for each new account ` +
+    `added to MetaApi, so a new customer's first month costs that much more.`,
+);
 
 if (rows.some((row) => row.result === "FAIL")) {
   console.error("A plan doesn't cover its cost. Change its price or limits in lib/domain/plans.ts.");

@@ -14,8 +14,8 @@ import s from "./Execution.module.css";
  * The saved state streams in from the server (queries.getExecutionPaused), so each control waits
  * for it inside its own <Suspense>. A click shows the new state at once and saves it; if saving
  * fails the switch flips back and says so.
- * TODO(backend): the execution worker must read the switch at run time and place nothing while
- * it is paused; showing it here is not enough.
+ * The execution worker reads the saved switch for every order, just before sending it, and skips
+ * orders still waiting while it is paused (lib/execution/process.ts, EXECUTION_PAUSED).
  */
 interface ExecutionContextValue {
   saved: Promise<boolean>;

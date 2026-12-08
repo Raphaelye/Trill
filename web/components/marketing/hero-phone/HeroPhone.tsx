@@ -74,7 +74,8 @@ export function HeroPhone() {
 
   return (
     <>
-      <div className={s.root} ref={rootRef} aria-hidden="true" data-hero-phone="">
+      {/* data-ui: a real fragment of the product's screen, kept at its true type sizes (as in Features). */}
+      <div className={s.root} ref={rootRef} aria-hidden="true" data-hero-phone="" data-ui="">
         <div className={s.stage}>
           <div className={s.shadow} data-hp="shadow" />
           <div className={s.layer} data-hp="tilt">

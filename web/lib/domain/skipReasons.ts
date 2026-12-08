@@ -77,6 +77,12 @@ export const SKIP_REASONS = {
     message: "This signal was already executed.",
     action: "Check history.",
   },
+  // Not in PRD §8's table: Pause all (§6.11) stops orders still waiting in the queue, rather than
+  // holding them to go out later at prices the trader never saw.
+  EXECUTION_PAUSED: {
+    message: "Execution was paused before this order was sent.",
+    action: "Resume execution and start the signal again.",
+  },
 } as const satisfies Record<string, { message: string; action: string }>;
 
 export type SkipReasonCode = keyof typeof SKIP_REASONS;

@@ -123,6 +123,68 @@
   font-size: 14px;
 }
 
+/* Offline or refused: the same note on the stop tint. */
+.problemNote {
+  background: var(--trill-stop-tint);
+  color: var(--trill-stop-text);
+}
+
+/* A note with a button (Try again, Enable): text and button on one line when they fit. */
+.withAction {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+
+.withAction > p {
+  flex: 1 1 220px;
+}
+
+/* The note's button: a small white pill on the note's tint. */
+.noteAction {
+  flex: none;
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--trill-white);
+  color: var(--trill-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 160ms ease-out;
+}
+
+.problemNote .noteAction {
+  color: var(--trill-stop-text);
+}
+
+.noteAction:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.noteAction:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.noteAction:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.noteError {
+  flex-basis: 100%;
+  color: var(--trill-stop-text);
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .noteAction:active:not(:disabled) {
+    transform: none;
+  }
+}
+
 .limits {
   display: flex;
   flex-direction: column;
@@ -271,8 +333,38 @@
   border-radius: 8px;
 }
 
+/* A setting that can't be changed yet: no chevron, so its value lines up with the others'. */
+.listRowStatic {
+  padding-right: 26px;
+}
+
 .listLabel {
   flex: 1 1 auto;
+}
+
+/* A setting outside Trill's recommendation: the warning under its name, in small type. */
+.listRow:has(.adviceText) {
+  padding-block: 12px;
+}
+
+.adviceText {
+  display: block;
+  position: relative;
+  margin-top: 4px;
+  padding-left: 14px;
+  color: var(--trill-muted-on-silver);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.adviceDot {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--trill-stop);
 }
 
 .listValue {

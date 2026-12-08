@@ -24,7 +24,6 @@ export const pricingConfig = {
 
 export const PRICING_CONTENT = {
   section: {
-    eyebrow: "Pricing",
     heading: [
       { text: "Start free. ", muted: false },
       { text: "Upgrade when you add accounts.", muted: true },

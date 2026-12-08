@@ -22,10 +22,19 @@ export interface ChartAnswer {
   notes: string | null;
 }
 
+/**
+ * Up to this many symbols go into the schema as an enum. Structured Outputs caps enums (500 values
+ * in a schema, shorter strings past 250), and one real broker already offers 300+; past it the
+ * model writes the ticker in standard form and checkAnswer matches it to the list instead.
+ */
+export const SYMBOL_ENUM_MAX = 200;
+
+const listed = (symbols: readonly string[]) => symbols.length > 0 && symbols.length <= SYMBOL_ENUM_MAX;
+
 export function readerInstructions(direction: Direction, symbols: readonly string[]): string {
   const word = DIRECTION_LABEL[direction];
   const symbolRule =
-    symbols.length > 0
+    listed(symbols)
       ? "Pick the matching value from the allowed symbols. Broker suffixes, exchange prefixes and separators don't make a different symbol (XAU/USD, OANDA:XAUUSD and XAUUSD.r are XAUUSD), but a different ticker does (XAUUSDT is not XAUUSD). Return null if none matches."
       : "Write it in its standard form without separators, prefixes or suffixes (XAUUSD).";
   return [
@@ -60,7 +69,7 @@ export function answerSchema(symbols: readonly string[]) {
       },
       symbol_as_printed: nullableString("The main chart's ticker exactly as shown, or null."),
       symbol:
-        symbols.length > 0
+        listed(symbols)
           ? { type: ["string", "null"], enum: [...symbols, null], description: "The matching allowed symbol, or null." }
           : nullableString("The ticker in standard form, or null."),
       timeframe: nullableString("The chart timeframe as shown, for example 2H, 15m or 1D, or null."),

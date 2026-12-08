@@ -1,0 +1,84 @@
+.group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-bottom: 8px;
+  color: var(--trill-ink);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.segment {
+  display: inline-flex;
+  justify-self: start;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--trill-field);
+}
+
+.option {
+  position: relative;
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  cursor: pointer;
+}
+
+.option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 24px;
+  border-radius: 999px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.option input:checked + span {
+  background: var(--trill-white);
+  color: var(--trill-ink);
+}
+
+.option input:focus-visible + span {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+.group:disabled .option,
+.group:disabled .option input {
+  cursor: default;
+}
+
+/* Phones: the full width, choices in equal parts. */
+@media (max-width: 639px) {
+  .segment {
+    justify-self: stretch;
+  }
+
+  .option {
+    flex: 1 1 0;
+  }
+
+  .option span {
+    width: 100%;
+    justify-content: center;
+    padding: 0 12px;
+  }
+}

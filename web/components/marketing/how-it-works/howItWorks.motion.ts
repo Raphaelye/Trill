@@ -1,10 +1,12 @@
 /**
  * Scroll motion for How It Works, loaded as its own chunk after first paint.
  *
- * - The stage is sticky in CSS; this only scrubs a timeline from pose A to pose C with the
- *   scroll position (ScrollTrigger, no pinning, no wheel capture).
- * - The timeline tweens unitless custom properties (--ax, --lift, --x …) that the CSS turns into
- *   transforms in scene units, so a resize never needs a rebuild within a layout.
+ * - The stage is sticky in CSS; this only scrubs one timeline with the scroll position
+ *   (ScrollTrigger, no pinning, no wheel capture). The timeline turns the dial (--p on the dial,
+ *   one notch per step) and moves the scene through its beats in step with it.
+ * - The scene's pose lives in unitless custom properties (--ax, --lift, --paste …) that the CSS
+ *   turns into transforms. The WebGL layer (howItWorks.gl.ts) reads the same properties, so this
+ *   file never needs to know whether WebGL is on.
  * - Rules from the hero timeline apply: every animated property is set at t = 0, then only
  *   set/to, so scrubbing backwards is exact.
  * - gsap.matchMedia rebuilds on a desktop ↔ phone switch and does nothing under reduced motion
@@ -12,7 +14,7 @@
  */
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { CARDS, POSES, TIMELINE as T, type Layout, type Pose } from "./howItWorks.data";
+import { CARDS, COPY, POSES, TIMELINE as T, type Layout, type Pose } from "./howItWorks.data";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -25,10 +27,6 @@ function poseProps(pose: Pose): gsap.TweenVars {
   return props;
 }
 
-function stepAt(progress: number): number {
-  return progress < T.stepAt[0] ? 1 : progress < T.stepAt[1] ? 2 : 3;
-}
-
 export function createHowItWorksMotion(root: HTMLElement): () => void {
   const one = (name: string) => {
     const el = root.querySelector<HTMLElement>(`[data-hiw="${name}"]`);
@@ -37,23 +35,31 @@ export function createHowItWorksMotion(root: HTMLElement): () => void {
   };
   const all = (name: string) => Array.from(root.querySelectorAll<HTMLElement>(`[data-hiw="${name}"]`));
 
+  const intro = one("intro");
   const track = one("track");
   const stage = one("stage");
+  const dial = one("dial");
+  const wheel = one("wheel");
   const viewport = one("viewport");
   const scene = one("scene");
   const tilt = one("tilt");
   const world = one("world");
-  const liftShadow = one("liftShadow");
+  const hint = one("hint");
   const direction = one("direction");
   const rr = one("rr");
   const executePop = one("executePop");
+  const executeLabel = one("executeLabel");
+  const placedLabel = one("placedLabel");
   const levels = all("level");
   const cards = all("card");
   const cardPops = all("cardPop");
+  const cardRisk = all("cardRisk");
+  const cardFilled = all("cardFilled");
   const lines = all("line");
+  const lede = one("lede");
   const stepIns = all("stepIn");
   const steps = all("step");
-  const progress = one("progress");
+  const lastStep = COPY.steps.length;
 
   const mm = gsap.matchMedia();
 
@@ -68,11 +74,12 @@ export function createHowItWorksMotion(root: HTMLElement): () => void {
       const cleanups: Array<() => void> = [];
 
       // ----------------------------------------------------------------
-      // The story, 0 → 1 over the hold.
+      // The active step follows the dial: it changes halfway through each turn.
       // ----------------------------------------------------------------
       let step = 0;
-      const setStep = (progress: number) => {
-        const next = stepAt(progress);
+      const syncStep = () => {
+        const p = parseFloat(dial.style.getPropertyValue("--p")) || 0;
+        const next = Math.min(lastStep, Math.max(1, Math.round(p) + 1));
         if (next === step) return;
         step = next;
         stage.dataset.step = String(next);
@@ -82,30 +89,45 @@ export function createHowItWorksMotion(root: HTMLElement): () => void {
         });
       };
 
-      const tl = gsap.timeline({ defaults: { ease: "none" }, onUpdate: () => setStep(tl.progress()) });
-      tl.set(world, poseProps(poses.A), 0)
-        .set(progress, { scaleX: 0 }, 0)
-        .to(progress, { scaleX: 1, duration: 1 }, 0)
-        .set(liftShadow, { opacity: 0 }, 0)
+      // ----------------------------------------------------------------
+      // The story, 0 → 1 over the hold.
+      // ----------------------------------------------------------------
+      const tl = gsap.timeline({ defaults: { ease: "none" }, onUpdate: syncStep });
+      tl.set(dial, { "--p": 0 }, 0)
+        .set(world, { ...poseProps(poses.A), "--paste": 0, "--shadow": 0 }, 0)
+        .set(hint, { autoAlpha: 1, scale: 1 }, 0)
         .set(direction, { autoAlpha: 1, scale: 1 }, 0)
         .set(levels, { autoAlpha: 0, scale: 0.85 }, 0)
         .set(rr, { autoAlpha: 0, scale: 0.85 }, 0)
         .set(cards, { "--x": cam.origin.x, "--y": cam.origin.y, "--z": cam.origin.z }, 0)
         .set(cardPops, { autoAlpha: 0, scale: 0.5 }, 0)
         .set(executePop, { autoAlpha: 0, scale: 0.85 }, 0)
+        .set(executeLabel, { autoAlpha: 1 }, 0)
+        .set(placedLabel, { autoAlpha: 0 }, 0)
+        .set(cardRisk, { autoAlpha: 1 }, 0)
+        .set(cardFilled, { autoAlpha: 0 }, 0);
 
-        // Step 1 → 2: the screenshot lies back and the box lifts off it.
-        .to(direction, { autoAlpha: 0, scale: 0.9, duration: 0.05 }, T.directionOut)
+      // The dial turns one notch between each pair of steps.
+      T.turns.forEach((turn, i) => {
+        tl.to(dial, { "--p": i + 1, duration: turn.duration, ease: "power2.inOut" }, turn.at);
+      });
+
+      // Step 1 → 2: the chart is pasted and the screen wakes with it.
+      tl.to(hint, { autoAlpha: 0, scale: 0.92, duration: 0.04 }, T.hintOut)
+        .to(world, { "--paste": 1, duration: T.paste.duration, ease: "power2.out" }, T.paste.at)
+
+        // Step 2 → 3: the slab lies back, the box lifts off it and its levels are read.
+        .to(direction, { autoAlpha: 0, scale: 0.9, duration: 0.04 }, T.directionOut)
         .to(world, { ...poseProps(poses.B), duration: T.toB.duration, ease: "power2.inOut" }, T.toB.at)
-        .to(liftShadow, { opacity: 0.55, duration: T.liftShadow.duration }, T.liftShadow.at)
+        .to(world, { "--shadow": 1, duration: T.liftShadow.duration }, T.liftShadow.at)
         .to(levels, { autoAlpha: 1, scale: 1, duration: T.pills.duration, stagger: T.pills.stagger, ease: "power3.out" }, T.pills.at)
-        .to(rr, { autoAlpha: 1, scale: 1, duration: 0.06, ease: "power3.out" }, T.rr.in)
+        .to(rr, { autoAlpha: 1, scale: 1, duration: 0.05, ease: "power3.out" }, T.rr.in)
 
-        // Step 2 → 3: the camera pulls back and the accounts fan out of the box.
+        // Step 3 → 4: the camera pulls back and the accounts fan out of the box.
         .to(world, { ...poseProps(poses.C), duration: T.toC.duration, ease: "power2.inOut" }, T.toC.at)
-        .to(rr, { autoAlpha: 0, scale: 0.9, duration: 0.05 }, T.rr.out);
+        .to(rr, { autoAlpha: 0, scale: 0.9, duration: 0.04 }, T.rr.out);
       // On a phone the cards cover the box, so its level pills step aside.
-      if (layout === "phone") tl.to(levels, { autoAlpha: 0, duration: 0.05 }, T.rr.out);
+      if (layout === "phone") tl.to(levels, { autoAlpha: 0, duration: 0.04 }, T.rr.out);
       cards.forEach((card, i) => {
         const at = T.cards.at + i * T.cards.stagger;
         const to = cam.cards[i];
@@ -115,7 +137,13 @@ export function createHowItWorksMotion(root: HTMLElement): () => void {
           at,
         );
       });
-      tl.to(executePop, { autoAlpha: 1, scale: 1, duration: 0.08, ease: "power3.out" }, T.execute);
+
+      // Step 4 → 5: Execute, then it becomes Placed and each account reports its fill.
+      tl.to(executePop, { autoAlpha: 1, scale: 1, duration: 0.05, ease: "power3.out" }, T.execute)
+        .to(executeLabel, { autoAlpha: 0, duration: T.placed.duration }, T.placed.at)
+        .to(placedLabel, { autoAlpha: 1, duration: T.placed.duration }, T.placed.at)
+        .to(cardRisk, { autoAlpha: 0, duration: T.placed.duration, stagger: T.placed.stagger }, T.placed.at)
+        .to(cardFilled, { autoAlpha: 1, duration: T.placed.duration, stagger: T.placed.stagger }, T.placed.at);
       tl.set({}, {}, 1);
 
       let resetTilt: (() => void) | null = null;
@@ -129,18 +157,24 @@ export function createHowItWorksMotion(root: HTMLElement): () => void {
           if (!self.isActive) resetTilt?.();
         },
       });
-      setStep(tl.progress());
+      syncStep();
       cleanups.push(() => {
         delete stage.dataset.step;
         steps.forEach((element) => element.removeAttribute("aria-current"));
       });
 
       // ----------------------------------------------------------------
-      // Pointer tilt while the stage is held (desktop, mouse only).
+      // Pointer tilt while the stage is held (desktop, mouse only). It is written as --tx/--ty
+      // so the WebGL layer can read it as it reads the pose.
       // ----------------------------------------------------------------
       if (desktop && window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-        const rx = gsap.quickTo(tilt, "rotationX", { duration: 0.9, ease: "power3.out" });
-        const ry = gsap.quickTo(tilt, "rotationY", { duration: 0.9, ease: "power3.out" });
+        const angle = { x: 0, y: 0 };
+        const apply = () => {
+          tilt.style.setProperty("--tx", angle.x.toFixed(3));
+          tilt.style.setProperty("--ty", angle.y.toFixed(3));
+        };
+        const rx = gsap.quickTo(angle, "x", { duration: 0.9, ease: "power3.out", onUpdate: apply });
+        const ry = gsap.quickTo(angle, "y", { duration: 0.9, ease: "power3.out", onUpdate: apply });
         const onMove = (e: PointerEvent) => {
           if (e.pointerType !== "mouse" || !trigger.isActive) return;
           const box = viewport.getBoundingClientRect();
@@ -159,27 +193,48 @@ export function createHowItWorksMotion(root: HTMLElement): () => void {
         cleanups.push(() => {
           window.removeEventListener("pointermove", onMove);
           document.documentElement.removeEventListener("pointerleave", reset);
+          tilt.style.removeProperty("--tx");
+          tilt.style.removeProperty("--ty");
         });
       }
 
       // ----------------------------------------------------------------
-      // Entrance, once, only if the section is still below the fold (never hide what's in view).
+      // Entrances, once each, only for what is still below the fold (never hide what's in view).
       // ----------------------------------------------------------------
-      if (root.getBoundingClientRect().top > window.innerHeight * 0.85) {
-        const radius = getComputedStyle(viewport).borderTopLeftRadius;
-        const closed = `inset(100% 0% 0% 0% round ${radius})`;
-        const open = `inset(0% 0% 0% 0% round ${radius})`;
+      const below = (element: HTMLElement) => element.getBoundingClientRect().top > window.innerHeight * 0.85;
+
+      if (below(intro)) {
         gsap.set(lines, { yPercent: 105 });
-        gsap.set(stepIns, { autoAlpha: 0, y: 24 });
-        gsap.set(viewport, { clipPath: closed });
-        gsap.set(scene, { scale: 1.08 });
-        const intro = gsap
-          .timeline({ paused: true, onComplete: () => void gsap.set(viewport, { clearProps: "clipPath" }) })
+        gsap.set(lede, { autoAlpha: 0, y: 24 });
+        const enter = gsap
+          .timeline({ paused: true })
           .to(lines, { yPercent: 0, duration: 0.9, ease: "expo.out", stagger: 0.1 }, 0)
-          .to(viewport, { clipPath: open, duration: 1.1, ease: "power3.inOut" }, 0.1)
-          .to(scene, { scale: 1, duration: 1.4, ease: "expo.out" }, 0.15)
+          .to(lede, { autoAlpha: 1, y: 0, duration: 0.8, ease: "power3.out" }, 0.2);
+        ScrollTrigger.create({ trigger: intro, start: "bottom 92%", once: true, onEnter: () => void enter.play() });
+      }
+
+      if (below(track)) {
+        // The viewport opens upward. Its inset is tweened as a number and written whole each frame:
+        // tweening the clip-path string mismatches Chrome's shortened computed form, which skews
+        // the left inset and shrinks the corner radius mid-reveal.
+        const radius = getComputedStyle(viewport).borderTopLeftRadius;
+        const reveal = { inset: 100 };
+        const clip = () => {
+          viewport.style.clipPath = `inset(${reveal.inset}% 0% 0% 0% round ${radius})`;
+        };
+        // The signature move: the dial swings into place along its own arc.
+        gsap.set(wheel, { rotation: 34, autoAlpha: 0 });
+        gsap.set(stepIns, { autoAlpha: 0, y: 24 });
+        clip();
+        cleanups.push(() => viewport.style.removeProperty("clip-path"));
+        gsap.set(scene, { scale: 1.08 });
+        const enter = gsap
+          .timeline({ paused: true, onComplete: () => void viewport.style.removeProperty("clip-path") })
+          .to(wheel, { rotation: 0, autoAlpha: 1, duration: 1.4, ease: "expo.out" }, 0)
+          .to(reveal, { inset: 0, duration: 1.1, ease: "power3.inOut", onUpdate: clip }, 0.05)
+          .to(scene, { scale: 1, duration: 1.4, ease: "expo.out" }, 0.1)
           .to(stepIns, { autoAlpha: 1, y: 0, duration: 0.7, ease: "power3.out", stagger: 0.07 }, 0.3);
-        ScrollTrigger.create({ trigger: root, start: "top 85%", once: true, onEnter: () => void intro.play() });
+        ScrollTrigger.create({ trigger: track, start: "top 80%", once: true, onEnter: () => void enter.play() });
       }
 
       return () => cleanups.forEach((fn) => fn());

@@ -1,101 +1,166 @@
 /*
- * Desktop: positions are measured from the 1440 × 1024 reference (assets/TradesnapUI.png)
- * and the hero spans the full window width, so wide or short windows get no empty bands.
- *   --k  type and horizontal metrics; follows the window width (1px at 1440 wide).
- *   --kv the phone and vertical rhythm; also shrinks so the phone fits the window height.
- * At exactly 1440 × 1024 both are 1px and the layout equals the reference.
- * Below 1200px the hero stacks so the headline stays clear of the phone.
+ * Warm graphite stage. Copy on the left; on the right the phone stands in front of the
+ * silver candles, which run off the right and bottom edges.
+ * Below 1200px the hero stacks: copy, then the phone with the candles behind it.
  */
 
 .hero {
+  /* 1px at 1440 wide, like the sections below. The copy sits on the page's text edge, the
+     115.5px that How It Works also uses; stacked, it follows the site header's inset. */
   --k: min(1px, calc(100vw / 1440));
-  --kv: min(var(--k), calc(100svh / 1024));
+  --margin: calc(115.5 * var(--k));
+  /* Clears the fixed site header at the top of the page. */
+  --head: clamp(96px, 12.5svh, 128px);
+  /* The phone fills the height left under the header, up to its 424px design width. */
+  --phone-w: min(424px, calc((100svh - var(--head) - 36px) * 424 / 884.5));
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   position: relative;
-  min-height: 100svh;
   overflow: clip;
-  background: var(--trill-silver);
+  /* Graphite that warms toward the bottom edge, where How It Works carries the fade on to
+     the light page (the Banklio reference the user chose). */
+  background: linear-gradient( /* taste-skill-ignore: the hero-to-page fade the user asked for */
+    180deg,
+    var(--trill-graphite) 0%,
+    var(--trill-graphite) 50%,
+    #19150f 74%,
+    var(--trill-graphite-dusk) 100%
+  );
+  color: var(--trill-ivory);
   isolation: isolate;
 }
 
-/* Silver light streaks. Slightly oversized so pointer parallax never shows an edge. */
-.bg {
+/*
+ * The scene's one light: the gold key light falling on the ground behind the phone and the
+ * candles (the moodboard's warm glow). The candles' gold reflections come from here.
+ */
+.hero::before {
+  content: "";
   position: absolute;
-  inset: -16px;
+  inset: 0;
   z-index: -1;
-  background: url("/hero/bg.jpg") center / cover no-repeat;
+  pointer-events: none;
+  background: radial-gradient( /* taste-skill-ignore: the scene's gold key light (moodboard) */
+    46% 64% at 80% 60%,
+    rgb(233 165 76 / 0.2),
+    rgb(233 165 76 / 0.06) 55%,
+    rgb(233 165 76 / 0) 82%
+  );
 }
 
 .frame {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  align-items: center;
   max-width: 1920px;
-  height: calc(1024 * var(--kv));
+  min-height: max(100svh, 680px);
   margin: 0 auto;
+  padding: var(--head) var(--margin) 36px;
 }
-
-/* The nav bar is the site header (components/site-nav), overlaid by the root layout. */
 
 /* ---------------------------------------------------------------- */
 /* Copy                                                             */
 /* ---------------------------------------------------------------- */
 
-/*
- * Vertically centred on the phone's band, nudged up as in the reference (the extra
- * bottom padding). At 1440 × 1024 this puts the headline's line box at y = 295.25.
- */
 .copy {
-  position: absolute;
-  left: calc(115.5 * var(--k));
-  top: calc(134.5 * var(--kv));
-  height: calc(884.5 * var(--kv));
-  padding-bottom: calc(58.25 * var(--k));
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
+  position: relative;
+  z-index: 1;
+  padding-bottom: 2svh;
 }
 
-/*
- * 150 design px, shrunk only as far as needed to keep "Trades Out." clear of the phone, whose
- * left edge moves left as the window gets taller (--kv). --title-room is the width from the
- * copy's left edge (115.5) plus a 40px gap to the phone's left edge; "Trades Out." in Plex Sans
- * 600 is 5.3 × its font size wide. At 1440 × 1024 this gives about 102px; on wide windows, 150px.
- */
 .title {
-  --title-room: calc(
-    min(100vw, 1920px) - 336.5 * var(--k) - 424 * var(--kv) - 155.5 * var(--k)
-  );
-  font-size: min(calc(150 * var(--k)), calc(var(--title-room) / 5.3));
-  line-height: 0.8333;
-  font-weight: 600;
-  color: var(--trill-black);
+  margin-left: -0.055em;
+  font-size: clamp(52px, 8.2vw, 156px);
+  font-weight: 500;
+  line-height: 0.93;
+  letter-spacing: -0.048em;
+  color: var(--trill-ivory);
 }
 
-.titleLine {
+.line {
   display: block;
 }
 
-.titleMuted {
-  color: var(--trill-grey-headline);
-}
-
 .sub {
-  max-width: calc(550 * var(--k));
-  margin: calc(31.75 * var(--k)) 0 0 calc(16.5 * var(--k));
-  font-size: calc(25 * var(--k));
-  font-weight: 450;
-  line-height: 1.4;
-  color: var(--trill-black);
+  max-width: 29em;
+  margin-top: clamp(24px, 2.5vw, 40px);
+  font-size: clamp(18px, 1.4vw, 22px);
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--trill-ivory);
+  text-wrap: pretty;
 }
 
-.direction {
-  margin: calc(149 * var(--kv)) 0 0 calc(15 * var(--k));
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 32px;
+  margin-top: clamp(32px, 3.4vw, 52px);
 }
 
-/* Anchored to the right edge (146.5px at 1440 wide), sized to fit the window height. */
+/* ---------------------------------------------------------------- */
+/* Phone and candles                                                */
+/* ---------------------------------------------------------------- */
+
+.visual {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  align-items: center;
+  justify-items: start;
+}
+
+/* From just left of the phone to the window's right edge, which crops the last candle.
+   The candles dissolve into the dusk before the hero's bottom edge, so the fade below has no seam. */
+.candles {
+  top: -3%;
+  bottom: calc(-36px - 10svh);
+  left: -8%;
+  right: calc(-1 * var(--margin) - 1vw);
+  mask-image: linear-gradient(to bottom, #000 56%, transparent 87%); /* taste-skill-ignore: dissolve into the fade */
+}
+
 .phone {
-  position: absolute;
-  right: calc(336.5 * var(--k));
-  top: calc(134.5 * var(--kv));
-  width: calc(424 * var(--kv));
+  position: relative;
+  width: var(--phone-w);
+}
+
+/* ---------------------------------------------------------------- */
+/* Entrance                                                         */
+/* ---------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .line,
+  .sub,
+  .actions,
+  .phone {
+    animation: rise 1000ms var(--ease-out) both;
+  }
+
+  .line:nth-child(2) {
+    animation-delay: 70ms;
+  }
+
+  .sub {
+    animation-delay: 150ms;
+  }
+
+  .actions {
+    animation-delay: 230ms;
+  }
+
+  .phone {
+    animation-duration: 1300ms;
+    animation-delay: 120ms;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
 }
 
 /* ---------------------------------------------------------------- */
@@ -104,43 +169,62 @@
 
 @media (max-width: 1199px) {
   .hero {
-    --k: 0.92px;
+    --margin: calc(58.6 * var(--k));
+    --head: clamp(92px, 16vw, 120px);
+    --phone-w: min(400px, 78vw);
   }
 
-  /* Top padding clears the overlaid site header: its 20px inset plus the 48px bar. */
   .frame {
-    width: auto;
-    height: auto;
-    padding: 68px 16px 56px;
+    display: block;
+    min-height: 0;
+    padding-bottom: 0;
   }
 
   .copy {
-    position: static;
-    height: auto;
-    margin-top: clamp(40px, 9vw, 72px);
-    padding: 0 0 0 clamp(0px, 3vw, 24px);
+    max-width: 680px;
+    padding: 0;
   }
 
   .title {
-    font-size: clamp(46px, 13.5vw, 104px);
-    line-height: 0.9;
-    margin-left: -0.04em;
+    font-size: clamp(50px, 15.5vw, 112px);
   }
 
   .sub {
-    max-width: 34ch;
-    margin: 20px 0 0;
-    font-size: clamp(19px, 4.8vw, 21px);
-    line-height: 1.45;
+    font-size: clamp(18px, 4.6vw, 21px);
   }
 
-  .direction {
-    margin: 28px 0 0;
+  .visual {
+    display: flex;
+    justify-content: center;
+    margin-top: clamp(48px, 10vw, 80px);
+    padding-bottom: clamp(40px, 8vw, 64px);
   }
 
-  .phone {
-    position: static;
-    width: min(424px, 84vw);
-    margin: 48px auto 0;
+  /* Exactly the window's width, so the first and last candles stand whole beside the phone. */
+  .candles {
+    top: 7%;
+    bottom: -4%;
+    left: calc(-1 * var(--margin));
+    right: calc(-1 * var(--margin));
+    mask-image: linear-gradient(to bottom, #000 62%, transparent 95%); /* taste-skill-ignore: dissolve into the fade */
+  }
+}
+
+/* Below 1024px the site header sits 16px in. */
+@media (max-width: 1023px) {
+  .hero {
+    --margin: 16px;
+  }
+}
+
+/* Phones: a slightly narrower phone leaves room for a whole candle on either side. */
+@media (max-width: 599px) {
+  .hero {
+    --phone-w: min(400px, 72vw);
+  }
+
+  .candles {
+    top: 4%;
+    bottom: -2%;
   }
 }

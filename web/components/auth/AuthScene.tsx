@@ -1,11 +1,10 @@
 import type { CSSProperties } from "react";
-import s from "./GlassCandles.module.css";
+import { ChromeCandles, type ChromeCandle } from "@/components/brand/ChromeCandles";
+import s from "./AuthScene.module.css";
 
 /**
- * Glass candlesticks standing in a TradingView Long position box: the two candles of the
- * Trill mark, multiplied and set on the chart the trader drew. Pure HTML/CSS: each candle is
- * frosted glass (backdrop-filter), and the coloured target and stop zones behind it are what
- * the glass blurs, which is what makes it read as glass.
+ * The auth pages' picture: the brand's chrome candles (the same ones as the landing hero) standing
+ * in a TradingView Long position box, the trade the trader drew. Pure HTML/CSS.
  *
  * All y values are percentages of the scene's height, x of its width (the scene is 5:4).
  */
@@ -19,30 +18,22 @@ const LEVELS = [
 
 const BOX = { left: 6, right: 84 };
 
-type Candle = {
-  x: number;
-  /** Wick top and bottom. */
-  high: number;
-  low: number;
-  /** Body top and bottom. */
-  top: number;
-  bottom: number;
-  up: boolean;
-};
-
-/** A pullback to Entry, then the run to TP. Each open is the previous close. */
-const CANDLES: readonly Candle[] = [
-  { x: 14, high: 45.4, low: 74.4, top: 50.4, bottom: 70.6, up: true },
-  { x: 29, high: 45.4, low: 70.6, top: 50.4, bottom: 63.1, up: false },
-  { x: 44, high: 28.9, low: 68.1, top: 35.3, bottom: 63.1, up: true },
-  { x: 59, high: 30.2, low: 51.7, top: 35.3, bottom: 45.4, up: false },
-  /* The run to target: its wick pokes through TP. */
-  { x: 74, high: 7.5, low: 50.4, top: 12.5, bottom: 45.4, up: true },
+/** A pullback that dips through Entry, the turn, then the run whose wick pokes through TP. */
+const CANDLES: readonly ChromeCandle[] = [
+  { x: 14, high: 17, top: 22, bottom: 42, low: 46 },
+  { x: 26, high: 38, top: 42, bottom: 62, low: 67 },
+  { x: 38, high: 36, top: 40, bottom: 62, low: 70 },
+  { x: 50, high: 20, top: 24, bottom: 40, low: 44 },
+  { x: 62, high: 21, top: 24, bottom: 38, low: 42 },
+  { x: 74, high: 5, top: 12, bottom: 38, low: 42 },
 ];
+
+/** Body width, % of scene width: narrow enough that every body stands well taller than wide. */
+const BODY_WIDTH = 6.4;
 
 type Vars = CSSProperties & Record<`--${string}`, string | number>;
 
-export function GlassCandles() {
+export function AuthScene() {
   const [tp, entry, sl] = LEVELS;
 
   return (
@@ -78,23 +69,7 @@ export function GlassCandles() {
         />
       </svg>
 
-      {CANDLES.map((candle, index) => {
-        const span = candle.low - candle.high;
-        const style: Vars = {
-          "--i": index,
-          "--x": candle.x,
-          "--high": candle.high,
-          "--low": candle.low,
-          "--body-top": `${((candle.top - candle.high) / span) * 100}%`,
-          "--body-height": `${((candle.bottom - candle.top) / span) * 100}%`,
-        };
-        return (
-          <div key={candle.x} className={s.candle} data-up={candle.up ? "" : undefined} style={style}>
-            <span className={s.wick} />
-            <span className={s.body} />
-          </div>
-        );
-      })}
+      <ChromeCandles className={s.candles} candles={CANDLES} bodyWidth={BODY_WIDTH} />
 
       {LEVELS.map((level) => (
         <span

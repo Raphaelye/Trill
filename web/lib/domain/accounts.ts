@@ -54,6 +54,11 @@ export interface TradingAccount {
   server: string;
   platform: Platform;
   risk: RiskSettings;
+  /**
+   * The broker's own symbol names, last read from MetaApi; empty until the account has been
+   * online once. Unmapped symbols resolve against these (brokerSymbolFor, lib/domain/symbols.ts).
+   */
+  brokerSymbols?: string[];
   /** Disabled accounts are never offered for execution. */
   enabled: boolean;
   status: ConnectionStatus;

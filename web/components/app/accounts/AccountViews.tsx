@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { DemoTag, Meter, StatusPill } from "@/components/app/bits";
+import { DemoTag, DisabledTag, Meter, StatusPill } from "@/components/app/bits";
 import {
   accountBalance,
   atOpenTradeLimit,
@@ -16,11 +16,11 @@ export const IDLE_EXPLAINER = "Idle accounts are stopped to save cost and start 
 
 /** The figures under an account's name: "MT5 · 0.5% risk". The name itself says which account. */
 export function accountMeta(account: AccountView["account"]): string {
-  return `${PLATFORM_LABEL[account.platform]} · ${formatPercent(account.risk.riskPct)} risk`;
+  return `${PLATFORM_LABEL[account.platform]} · ${formatPercent(account.risk.riskPct, 2)} risk`;
 }
 
 function money(view: AccountView, amount: number | null | undefined): string {
-  return amount == null ? "—" : formatMoney(amount, view.currency);
+  return amount == null || !view.currency ? "—" : formatMoney(amount, view.currency);
 }
 
 /** Desktop account card (design canvas, Main): status, money, and the limits that can block a trade. */
@@ -41,6 +41,7 @@ export function AccountCard({ view }: { view: AccountView }) {
           <p className={s.meta}>
             {accountMeta(account)}
             {view.isDemo && <DemoTag />}
+            {!account.enabled && <DisabledTag />}
           </p>
         </div>
         <StatusPill status={account.status} />
@@ -61,18 +62,18 @@ export function AccountCard({ view }: { view: AccountView }) {
         <div className={s.limitRow}>
           <dt>Open trades</dt>
           <dd className={atLimit ? s.atLimit : undefined}>
-            {view.openTrades} of {account.risk.maxOpenTrades}
+            {view.openTrades ?? "—"} of {account.risk.maxOpenTrades}
             {atLimit && " · at limit"}
           </dd>
         </div>
         <div className={s.limitRow}>
           <dt>Daily loss</dt>
           <dd>
-            {formatPercent(view.dailyLossPct)}
-            {limitPct != null && ` of ${formatPercent(limitPct)}`}
+            {view.dailyLossPct == null ? "—" : formatPercent(view.dailyLossPct)}
+            {limitPct != null && ` of ${formatPercent(limitPct, 2)}`}
           </dd>
         </div>
-        {limitPct != null && <Meter value={view.dailyLossPct} max={limitPct} />}
+        {limitPct != null && view.dailyLossPct != null && <Meter value={view.dailyLossPct} max={limitPct} />}
       </dl>
     </article>
   );
@@ -93,6 +94,7 @@ export function AccountRows({ accounts }: { accounts: readonly AccountView[] }) 
                   {account.label}
                 </Link>
                 {view.isDemo && <DemoTag />}
+                {!account.enabled && <DisabledTag />}
               </span>
               <span className={`${s.rowMeta} ${atLimit ? s.atLimit : ""}`}>
                 {atLimit

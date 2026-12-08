@@ -10,13 +10,29 @@ import type { BillingInterval, Plan } from "./plans";
 
 /** Every figure is an assumption. Replace each one as the real number arrives. */
 export const COST_ASSUMPTIONS = {
-  /**
-   * MetaApi, USD for one account deployed for a whole month. PLACEHOLDER (2026-11-26):
-   * MetaApi doesn't publish the rate; read the real one from your MetaApi billing page.
+  /*
+   * MetaApi, read from the MetaApi billing page on 2026-12-03: cloud-g2 (MetaApi's default,
+   * cheaper than cloud-g1), High reliability, the only option cloud-g2 offers (MetaApi support).
+   *
+   * MetaApi support quoted lower prices the same day, excluding VAT: $0.012/h deployed, $0.072
+   * per deployment, $0.00105/h undeployed, $2.10 per add. The billing page is 1.25% higher on
+   * every line and 5% more on hosting and deployments, so these keep the billing page's figures.
+   *
+   * The MetaApi API itself is free; its requests spend rate-limit credits, not money.
+   * CopyFactory, MetaStats and the risk-management API are extras Trill doesn't use.
    */
-  metaapiAccountMonthUsd: 20,
-  /** MetaApi bills at least this many hours every time an account starts (MetaApi docs FAQ). */
-  metaapiMinimumHoursPerStart: 6,
+  /** One account deployed (running), per hour. */
+  metaapiDeployedUsdPerHour: 0.0127575,
+  /** Charged every time an account is deployed, on top of the hours it runs (MetaApi support). */
+  metaapiPerDeploymentUsd: 0.076545,
+  /** One account added to MetaApi but not deployed, per hour. Idle accounts still cost this. */
+  metaapiUndeployedUsdPerHour: 0.001063125,
+  /**
+   * Adding an account (a platform, server and login) to MetaApi, charged once a month at most
+   * however often the same account is added. A one-off for each new account, so the monthly
+   * check leaves it out and the script prints it separately.
+   */
+  metaapiAddAccountUsd: 2.12625,
   /**
    * Reading the chart for one signal. Measured 2026-12-01 on gpt-6.2-sol (lib/chart-reader/read.ts):
    * $0.003–0.005 a read at OpenAI's standard prices; doubled to cover a replaced image or a retry.
@@ -69,14 +85,24 @@ function signalsPerMonth(plan: Plan): number {
   return signals;
 }
 
+/** One account's MetaApi hosting for a month: hours deployed, deployments, hours idle. */
 function metaapiPerAccount(plan: Plan, signals: number, rules: PricingRules): number {
-  const { metaapiAccountMonthUsd, metaapiMinimumHoursPerStart } = COST_ASSUMPTIONS;
-  if (plan.connection === "always-on") return metaapiAccountMonthUsd;
-  // On-demand: at most one start per session, and never more starts than allowed signals.
-  const starts = Math.min(HEAVY_USE.sessionsPerDay * HEAVY_USE.tradingDaysPerMonth, signals);
-  const hoursPerStart = Math.max(metaapiMinimumHoursPerStart, rules.idleDisconnectHours);
-  const hours = Math.min(starts * hoursPerStart, HOURS_PER_MONTH);
-  return (hours / HOURS_PER_MONTH) * metaapiAccountMonthUsd;
+  const {
+    metaapiDeployedUsdPerHour, metaapiPerDeploymentUsd, metaapiUndeployedUsdPerHour,
+  } = COST_ASSUMPTIONS;
+  // Always-on: deployed all month, one deployment. On-demand: at most one start per session,
+  // never more starts than allowed signals, each kept running for the idle window.
+  const starts = plan.connection === "always-on"
+    ? 1
+    : Math.min(HEAVY_USE.sessionsPerDay * HEAVY_USE.tradingDaysPerMonth, signals);
+  const hours = plan.connection === "always-on"
+    ? HOURS_PER_MONTH
+    : Math.min(starts * rules.idleDisconnectHours, HOURS_PER_MONTH);
+  return (
+    hours * metaapiDeployedUsdPerHour +
+    starts * metaapiPerDeploymentUsd +
+    (HOURS_PER_MONTH - hours) * metaapiUndeployedUsdPerHour
+  );
 }
 
 /**

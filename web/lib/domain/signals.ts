@@ -26,6 +26,14 @@ export interface ParseResult {
   notes: string | null;
 }
 
+/** What the chart reader read for a signal, null where it couldn't read a value (kept to mark edits). */
+export interface ReadLevels {
+  symbol: string | null;
+  entry: number | null;
+  stopLoss: number | null;
+  takeProfit: number | null;
+}
+
 /** Provisional: the PRD names a status column but not its values. */
 export type SignalStatus = "draft" | "executing" | "completed";
 

@@ -210,11 +210,12 @@ function PricingCard({ planId, interval }: { planId: PlanId; interval: BillingIn
         {isWaitlist ? PRICING_CONTENT.price.waitlistCta : copy.cta}
       </Link>
       <div className={s.divider} aria-hidden="true" />
+      {/* No ticks here: every line of a plan's list is included, so a tick on each says nothing.
+          The comparison table below keeps them, where a tick stands against a dash. */}
       <ul className={s.featureList}>
-        {planFeatures.map((feature) => (
-          <li key={feature}>
-            <CheckIcon />
-            <span>{feature}</span>
+        {planFeatures.map((feature, index) => (
+          <li key={feature} data-lead={planId !== "free" && index === 0 ? "" : undefined}>
+            {feature}
           </li>
         ))}
       </ul>
@@ -480,37 +481,65 @@ export function Pricing() {
     setActivePlan(planId);
   }
 
+  // The cards rise in as they scroll into view. Each card's entrance is armed only as it comes
+  // within about half a screen below the viewport, never while it is already on screen, and is
+  // disarmed again if the visitor turns back before it arrives. So a card is hidden only while the
+  // visitor is heading toward it: a jump to it, a full-page capture or print never meets a blank row.
   useEffect(() => {
     const root = rootRef.current;
     const cards = root?.querySelectorAll<HTMLElement>("[data-pricing-card]");
-    if (!root || !cards?.length || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (
+      !root ||
+      !cards?.length ||
+      !("IntersectionObserver" in window) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ) {
       return;
     }
 
-    const pending = Array.from(cards).filter(
-      (card) => card.getBoundingClientRect().top > window.innerHeight * 0.3,
-    );
-    if (pending.length === 0 || !("IntersectionObserver" in window)) return;
-
-    pending.forEach((card, index) => {
-      card.dataset.pending = "";
-      card.style.setProperty("--stagger", `${index * 90}ms`);
-    });
-
-    const observer = new IntersectionObserver(
+    const reveal = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
           const card = entry.target as HTMLElement;
           delete card.dataset.pending;
           card.dataset.entered = "";
-          observer.unobserve(card);
+          reveal.unobserve(card);
+          arm.unobserve(card);
         }
       },
       { threshold: 0.3 },
     );
-    pending.forEach((card) => observer.observe(card));
-    return () => observer.disconnect();
+    const arm = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const card = entry.target as HTMLElement;
+          const pending = card.dataset.pending !== undefined;
+          if (entry.isIntersecting && !pending) {
+            // Already on screen: leave it as it is.
+            if (card.getBoundingClientRect().top < window.innerHeight) {
+              arm.unobserve(card);
+              continue;
+            }
+            card.dataset.pending = "";
+            reveal.observe(card);
+          } else if (!entry.isIntersecting && pending) {
+            // Turned back (or rushed past) before it came into view: show it, re-arm next time.
+            delete card.dataset.pending;
+            reveal.unobserve(card);
+          }
+        }
+      },
+      { rootMargin: "0px 0px 60% 0px" },
+    );
+    cards.forEach((card, index) => {
+      card.style.setProperty("--stagger", `${index * 90}ms`);
+      arm.observe(card);
+    });
+    return () => {
+      arm.disconnect();
+      reveal.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -544,7 +573,6 @@ export function Pricing() {
     >
       <div className={s.stage}>
         <header className={s.heading}>
-          <p className={s.eyebrow}>{PRICING_CONTENT.section.eyebrow}</p>
           <h2 id="pricing-title">
             {PRICING_CONTENT.section.heading.map((part) => (
               <span

@@ -5,14 +5,14 @@ import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { BrandMark } from "@/components/brand/BrandMark";
 import { BRAND_NAME } from "@/lib/brand";
 import { ROUTES } from "@/lib/routes";
-import { GlassCandles } from "./GlassCandles";
+import { AuthScene } from "./AuthScene";
 import s from "./AuthShell.module.css";
 
 const CAPTIONS = ["Paste your chart.", "Check the numbers.", "Execute on your accounts."] as const;
 
 /**
  * Frame for log in, sign up and the Google return page (app/(auth)/layout.tsx), after the moodboard's
- * "auth design" reference: the glass-candle scene fills the page on the brand's silver
+ * "auth design" reference: the chrome-candle scene fills the page on the brand's silver
  * gradient, and the form card floats on the right. Below 1024px only the form shows.
  * Being a layout, it stays mounted between the auth pages, so the scene doesn't restart.
  */
@@ -42,7 +42,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
       </main>
 
       <div className={s.scene}>
-        <GlassCandles />
+        <AuthScene />
       </div>
 
       <div className={s.story}>

@@ -8,6 +8,27 @@
       "when": 1796132111108,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796316281131,
+      "tag": "0001_account_connection",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796651644548,
+      "tag": "0002_execution_queue",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796732819315,
+      "tag": "0003_account_market_data",
+      "breakpoints": true
     }
   ]
 }

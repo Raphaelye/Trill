@@ -37,6 +37,15 @@ export interface Execution {
   fillPrice: number | null;
   /** Tag written on the broker order, used to reconcile after a timeout without duplicating. */
   clientId: string;
+  /** The trader may send it again from the signal's page: a failure the broker may not repeat, or an unconfirmed order. */
+  retryable: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Still on its way to the broker: the worker has more to do. */
+export const IN_FLIGHT_STATUSES: readonly ExecutionStatus[] = ["queued", "placing", "delayed"];
+
+export function isInFlight(status: ExecutionStatus): boolean {
+  return IN_FLIGHT_STATUSES.includes(status);
 }

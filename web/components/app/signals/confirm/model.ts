@@ -1,9 +1,10 @@
-import { ORDER_TYPE_LABEL, tradableSymbols } from "@/lib/app-data/derive";
-import type { AccountView, ConfirmData, MarketView, ParseState } from "@/lib/app-data/types";
+import { ORDER_TYPE_LABEL, signalPeriodWords } from "@/lib/app-data/derive";
+import type { AccountView, ConfirmData, LiveMarket, MarketView, ParseState } from "@/lib/app-data/types";
 import type { Direction } from "@/lib/domain/direction";
 import type { OrderType } from "@/lib/domain/executions";
+import { PLANS } from "@/lib/domain/plans";
 import { checkLevels, decimalsOf, parsePrice, type LevelsCheck } from "@/lib/domain/levels";
-import { planOrder, previewAccount, type AccountPreview, type OrderPlan } from "@/lib/domain/risk";
+import { brokerSkip, planOrder, previewAccount, type AccountPreview, type OrderPlan } from "@/lib/domain/risk";
 import type { LevelField, PriceLevels } from "@/lib/domain/signals";
 import { SKIP_REASONS, formatSkipReason } from "@/lib/domain/skipReasons";
 import { formatPrice } from "@/lib/format";
@@ -117,6 +118,13 @@ export interface ModelInput {
   orderChoice: OrderChoice;
   paused: boolean;
   accountMeta: (view: AccountView) => string;
+  /** The brokers' latest reading, when `data.live`; null until the first one arrives. */
+  live: LiveMarket | null;
+}
+
+/** An account the screen reads from its broker while open (lib/app-data/live.ts isReadable). */
+function readable(view: AccountView): boolean {
+  return view.account.enabled && view.account.status === "online";
 }
 
 export function buildModel(input: ModelInput): ConfirmModel {
@@ -124,10 +132,18 @@ export function buildModel(input: ModelInput): ConfirmModel {
   const reading = parse.status === "reading";
   const read = parse.status === "read" ? parse.result : null;
 
-  const knownSymbols = tradableSymbols(data.accounts, data.market);
+  const knownSymbols = data.symbols;
   const symbol = normalizeSymbol(values.symbol);
-  const market = knownSymbols.includes(symbol) ? data.market[symbol] : null;
-  const digits = market?.spec.digits ?? 2;
+  const known = knownSymbols.includes(symbol);
+  // Live: each account's own broker figures for this symbol, once a reading for it has arrived.
+  const liveNow = data.live && input.live?.symbol === symbol ? input.live : null;
+  const marketOf = (id: string): MarketView | null =>
+    !known ? null : data.live ? (liveNow?.accounts[id]?.market ?? null) : (data.market[symbol] ?? null);
+  const markets = data.accounts.map((view) => marketOf(view.account.id)).filter((m): m is MarketView => m != null);
+  // The first account's quote sets the order type, as Execute does; levels must fit every broker's precision.
+  const market = !known ? null : data.live ? (markets[0] ?? null) : (data.market[symbol] ?? null);
+  const digits = markets.length > 0 ? Math.min(...markets.map((m) => m.spec.digits)) : (market?.spec.digits ?? 2);
+  const loadingPrices = data.live && known && liveNow === null && data.accounts.some(readable);
 
   // Field by field: what blocks, what needs a look, what the trader changed.
   const prices: Partial<PriceLevels> = {};
@@ -141,7 +157,7 @@ export function buildModel(input: ModelInput): ConfirmModel {
     let error: string | null = null;
 
     if (key === "symbol") {
-      if (!blank && !market) {
+      if (!blank && !known) {
         error = `${symbol} isn't on any of your accounts. Pick a symbol from the list.`;
       }
     } else if (!blank) {
@@ -190,7 +206,7 @@ export function buildModel(input: ModelInput): ConfirmModel {
   });
 
   const complete =
-    !reading && !fieldError && market != null && prices.entry != null && prices.stopLoss != null && prices.takeProfit != null;
+    !reading && !fieldError && known && prices.entry != null && prices.stopLoss != null && prices.takeProfit != null;
   const candidate = complete ? (prices as PriceLevels) : null;
   const check = candidate ? checkLevels(direction, candidate) : null;
   const levels = check?.kind === "ok" ? candidate : null;
@@ -212,23 +228,38 @@ export function buildModel(input: ModelInput): ConfirmModel {
   const orderType: OrderType | null = plan ? (plan.near && input.orderChoice === "market" ? "market" : plan.pending) : null;
 
   const rows = data.accounts.map((view): RowModel => {
-    const preview: AccountPreview = market
-      ? previewAccount({
-          account: view.account,
-          balance: view.snapshot?.balance ?? view.lastKnownBalance,
-          openTrades: view.openTrades,
-          dailyLossPct: view.dailyLossPct,
-          symbol,
-          levels,
-          spec: market.spec,
-        })
-      : { kind: "needs_levels", brokerSymbol: "" };
+    const id = view.account.id;
+    const liveRow = liveNow?.accounts[id];
+    // Online, and its broker hasn't answered for this symbol yet (or it came online since).
+    const checking = data.live && known && readable(view) && liveRow === undefined;
+    let preview: AccountPreview;
+    if (!known || checking || (!data.live && !market)) {
+      preview = { kind: "needs_levels", brokerSymbol: "" };
+    } else {
+      const gate = liveRow ? brokerSkip(liveRow.reached ? liveRow : null, null) : null;
+      preview = gate
+        ? { kind: "skip", code: gate }
+        : previewAccount({
+            account: view.account,
+            // The broker's figures now; the saved ones for the sample previews. The worker
+            // checks them all again just before it sends.
+            balance: liveRow ? liveRow.balance : (view.snapshot?.balance ?? view.lastKnownBalance),
+            openTrades: liveRow ? liveRow.openTrades : (view.openTrades ?? 0),
+            dailyLossPct: liveRow ? liveRow.dailyLossPct : (view.dailyLossPct ?? 0),
+            symbol,
+            levels,
+            spec: marketOf(id)?.spec ?? null,
+          });
+      if (preview.kind === "ready" && liveRow?.market && !liveRow.market.tradable) {
+        preview = { kind: "skip", code: "MARKET_CLOSED" };
+      }
+    }
     const brokerSymbol = preview.kind === "skip" ? null : preview.brokerSymbol;
     const meta =
       input.accountMeta(view) + (brokerSymbol && brokerSymbol !== symbol ? ` · trades as ${brokerSymbol}` : "");
     const ready = preview.kind === "ready";
     let note: RowModel["note"] = null;
-    let chip: RowModel["chip"] = { label: "Needs levels", tone: "neutral" };
+    let chip: RowModel["chip"] = { label: checking ? "Checking…" : "Needs levels", tone: "neutral" };
     if (preview.kind === "ready") {
       chip = { label: "Ready", tone: "on" };
       if (preview.cappedAt != null) {
@@ -266,11 +297,24 @@ export function buildModel(input: ModelInput): ConfirmModel {
   // TODO(backend): convert to one currency before summing once accounts in other currencies exist.
   const currency = picked[0]?.view.currency ?? data.accounts[0]?.currency ?? "USD";
 
+  // The plan's allowance (PRD §20.5); the server refuses past it too.
+  const userPlan = PLANS[data.plan.planId];
+  const allowance = userPlan.limits.signals;
+  const usedUp = allowance !== "unlimited" && data.plan.signalsUsed >= allowance;
+
   const reasons: [boolean, string, boolean][] = [
+    [usedUp, `You've used all ${allowance} signals ${signalPeriodWords(data.plan)} on ${userPlan.name}. Upgrade to send more.`, true],
     [reading, "Waiting for Trill to read the chart.", false],
     [fieldError, "Fix the marked fields to continue.", true],
     [!candidate, "Enter the symbol, Entry, SL and TP to continue.", false],
     [!levels, "Fix the levels to continue.", true],
+    [loadingPrices, "Getting live prices from your accounts…", false],
+    [
+      // Live only: a sample idle account never comes online.
+      data.live && readyIds.length === 0 && rows.some((r) => r.preview.kind === "starting"),
+      "Waiting for your accounts to come online. It usually takes about a minute.",
+      false,
+    ],
     [readyIds.length === 0, "No account can take this signal. The reasons are under each account.", true],
     [picked.length === 0, "Tick at least one ready account.", false],
     [input.paused, "Execution is paused. Resume it to execute.", true],

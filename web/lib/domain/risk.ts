@@ -3,7 +3,7 @@ import type { Direction } from "./direction";
 import type { OrderType } from "./executions";
 import type { PriceLevels } from "./signals";
 import type { SkipReasonCode } from "./skipReasons";
-import type { Quote, SymbolSpec } from "./symbols";
+import { brokerSymbolFor, type Quote, type SymbolSpec } from "./symbols";
 
 /**
  * The risk engine (PRD §7, §8): lot size per account and whether the account can take the
@@ -76,18 +76,22 @@ export function previewAccount(input: PreviewInput): AccountPreview {
   if (account.status === "auth_failed") return skip("AUTH_FAILED");
   if (account.status === "offline") return skip("ACCOUNT_OFFLINE");
 
-  const brokerSymbol = risk.symbolMap[symbol] ?? null;
-  // TODO(backend): an empty map should fall back to the broker's own symbol list from MetaApi.
-  if (!brokerSymbol || !spec) return skip("SYMBOL_NOT_FOUND", { symbol });
+  // The symbol map, else the broker's own list (read while the account was last online).
+  const brokerSymbol = brokerSymbolFor(symbol, risk.symbolMap, account.brokerSymbols);
+  const startingUp = account.status === "idle" || account.status === "connecting";
+  // An account starting up whose list Trill hasn't read yet may well have it: it's read on connect.
+  const listUnknown = !account.brokerSymbols?.length;
+  if (!brokerSymbol && !(startingUp && listUnknown)) return skip("SYMBOL_NOT_FOUND", { symbol });
   if (risk.allowedSymbols.length > 0 && !risk.allowedSymbols.includes(symbol)) {
     return skip("SYMBOL_NOT_ALLOWED");
   }
   if (input.openTrades >= risk.maxOpenTrades) {
     return skip("MAX_OPEN_TRADES", { open: input.openTrades, max: risk.maxOpenTrades });
   }
-  if (account.status === "idle" || account.status === "connecting") {
-    return { kind: "starting", brokerSymbol };
-  }
+  if (startingUp) return { kind: "starting", brokerSymbol };
+  if (!brokerSymbol) return skip("SYMBOL_NOT_FOUND", { symbol });
+  // Online, and the broker has no specification for it: the name exists only in the map.
+  if (!spec) return skip("SYMBOL_NOT_FOUND", { symbol });
   if (!levels) return { kind: "needs_levels", brokerSymbol };
 
   const stop = Math.abs(levels.entry - levels.stopLoss);
@@ -120,10 +124,43 @@ export function previewAccount(input: PreviewInput): AccountPreview {
   const limitAmount = limit.unit === "percent" ? (limit.value / 100) * balance : limit.value;
   if (lossToday + riskAmount > limitAmount) return skip("DAILY_LOSS_LIMIT");
 
-  // TODO(backend): INSUFFICIENT_MARGIN needs the broker's margin for the order (MetaApi), checked
-  // against free margin before placing. MARKET_CLOSED and PRICE_DRIFTED are run-time checks.
+  // INSUFFICIENT_MARGIN needs the broker's margin for the sized order: the worker asks for it just
+  // before placing (lib/execution/process.ts). MARKET_CLOSED comes from brokerSkip below.
 
   return { kind: "ready", brokerSymbol, lots, riskAmount, cappedAt };
+}
+
+/** What the broker says about the account right now, as far as the skip reasons go (PRD §8). */
+export interface BrokerGate {
+  connected: boolean;
+  investor: boolean;
+  tradeAllowed: boolean;
+}
+
+/**
+ * The checks only a live answer from the broker can make, in PRD §8's order. The confirmation
+ * screen runs them on its live reading, the worker again just before it sends. Null means go on.
+ */
+export function brokerSkip(state: BrokerGate | null, market: { tradable: boolean } | null): SkipReasonCode | null {
+  if (!state || !state.connected) return "ACCOUNT_OFFLINE";
+  if (state.investor) return "INVESTOR_PASSWORD";
+  if (!state.tradeAllowed) return "TRADING_NOT_ALLOWED";
+  if (market && !market.tradable) return "MARKET_CLOSED";
+  return null;
+}
+
+const DEFAULT_DRIFT_FRACTION = 0.0002;
+
+/**
+ * How far from Entry, in points, a market order may still go: the account's own tolerance for the
+ * symbol if the trader set one (PRD §6.3), else about 0.02% of the price (2 pips on EURUSD, 75
+ * cents on gold at 3,800), until the symbol classes are defined.
+ */
+export function driftPointsFor(tolerance: Readonly<Record<string, number>>, symbol: string, quote: Quote, tickSize: number): number {
+  const own = tolerance[symbol];
+  if (own != null && own > 0) return own;
+  const mid = (quote.bid + quote.ask) / 2;
+  return Math.max(1, Math.round((mid * DEFAULT_DRIFT_FRACTION) / tickSize));
 }
 
 /**

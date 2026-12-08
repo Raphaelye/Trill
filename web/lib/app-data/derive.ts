@@ -1,8 +1,9 @@
 import type { ConnectionStatus } from "@/lib/domain/accounts";
-import type { ExecutionStatus, OrderType } from "@/lib/domain/executions";
+import { isInFlight, type ExecutionStatus, type OrderType } from "@/lib/domain/executions";
 import { PLANS, type PlanLimit, type SignalPeriod } from "@/lib/domain/plans";
 import type { PriceLevels } from "@/lib/domain/signals";
 import { SKIP_REASONS } from "@/lib/domain/skipReasons";
+import { canonicalSymbol } from "@/lib/domain/symbols";
 import type { AccountView, ExecutionView, PlanUsage, SignalView } from "./types";
 
 /** Figures every screen computes the same way, so two cards can never disagree. */
@@ -45,13 +46,18 @@ const AT_RISK: ReadonlySet<ExecutionStatus> = new Set([
 ]);
 
 /**
- * Symbols the trader can trade: mapped on at least one account and with market data. The
- * symbol field offers these, and the chart reader picks from them.
+ * Symbols the trader can trade: mapped on at least one account, or offered by its broker under
+ * that name or a suffixed one ("XAUUSDm" offers XAUUSD). The symbol field offers these, and the
+ * chart reader picks from them. `market` (sample data) keeps only the symbols it has figures for.
  */
-export function tradableSymbols(accounts: readonly AccountView[], market: Readonly<Record<string, unknown>>): string[] {
-  return [...new Set(accounts.flatMap((a) => Object.keys(a.account.risk.symbolMap)))]
-    .filter((symbol) => symbol in market)
-    .sort();
+export function tradableSymbols(accounts: readonly AccountView[], market?: Readonly<Record<string, unknown>>): string[] {
+  const symbols = new Set(
+    accounts.flatMap((a) => [
+      ...Object.keys(a.account.risk.symbolMap),
+      ...(a.account.brokerSymbols ?? []).map(canonicalSymbol),
+    ]),
+  );
+  return [...symbols].filter((symbol) => !market || symbol in market).sort();
 }
 
 export function stopDistance(levels: PriceLevels): number {
@@ -96,19 +102,32 @@ const SUMMARY_SUFFIX: Partial<Record<ExecutionStatus, string>> = {
 export function outcomeSummary(executions: readonly ExecutionView[]): string {
   const counts = new Map<ExecutionStatus, number>();
   for (const e of executions) counts.set(e.status, (counts.get(e.status) ?? 0) + 1);
+  const anyRetryable = executions.some((e) => e.status === "failed" && e.retryable);
   return SUMMARY_ORDER.filter((status) => counts.has(status))
     .map((status) => {
       const label = EXECUTION_LABEL[status].toLowerCase();
-      return `${counts.get(status)} ${label}${SUMMARY_SUFFIX[status] ?? ""}`;
+      const suffix = status === "failed" && !anyRetryable ? "" : (SUMMARY_SUFFIX[status] ?? "");
+      return `${counts.get(status)} ${label}${suffix}`;
     })
     .join(" · ");
 }
 
 /** Orders still on their way to the broker; the signal's page updates as they land. */
-const IN_PROGRESS: ReadonlySet<ExecutionStatus> = new Set(["queued", "placing", "delayed"]);
-
 export function isInProgress(executions: readonly ExecutionView[]): boolean {
-  return executions.some((e) => IN_PROGRESS.has(e.status));
+  return executions.some((e) => isInFlight(e.status));
+}
+
+/**
+ * Changes whenever any order of the signal changes, so a page that is watching can tell its
+ * copy is out of date without comparing every field.
+ */
+export function executionsStamp(executions: readonly ExecutionView[]): string {
+  return executions.map((e) => `${e.id.slice(0, 8)}:${e.status}:${e.updatedAt}`).join("|");
+}
+
+/** Failures the trader can send again from the signal's page; an unconfirmed order is looked up first. */
+export function canRetry(e: ExecutionView): boolean {
+  return (e.status === "failed" && e.retryable) || e.status === "unconfirmed";
 }
 
 /** Nothing reached a broker and nothing is left to retry: every account was skipped. */
@@ -140,7 +159,7 @@ export function outcomeTitle(executions: readonly ExecutionView[]): string {
 /** One line under the heading about what happens next, or null when nothing needs saying. */
 export function outcomeNote(executions: readonly ExecutionView[]): string | null {
   if (isInProgress(executions)) return "You can leave this page. Orders keep going and show up in History.";
-  const failed = executions.filter((e) => e.status === "failed").map((e) => e.accountLabel);
+  const failed = executions.filter((e) => e.status === "failed" && e.retryable).map((e) => e.accountLabel);
   if (failed.length > 0) return `Retry sends the order to ${failed.join(" and ")} only.`;
   if (executions.some((e) => e.status === "placed")) {
     return "Pending orders fill at your broker if price reaches Entry.";
@@ -170,7 +189,7 @@ export function needsAttention(view: SignalView): boolean {
 /** What the trader can do about one account's outcome, or null when nothing is needed. */
 export function executionAction(e: ExecutionView): string | null {
   if (e.code?.kind === "skip") return SKIP_REASONS[e.code.code].action;
-  if (e.status === "failed") return "Retry from the signal.";
+  if (e.status === "failed") return e.retryable ? "Retry from the signal." : null;
   if (e.status === "unconfirmed") return "Check the order on your broker's platform.";
   return null;
 }
@@ -210,7 +229,7 @@ export function accountBalance(view: AccountView): number | null {
 }
 
 export function atOpenTradeLimit(view: AccountView): boolean {
-  return view.openTrades >= view.account.risk.maxOpenTrades;
+  return view.openTrades != null && view.openTrades >= view.account.risk.maxOpenTrades;
 }
 
 /** Today's loss against the account's daily limit, both in percent of balance. */

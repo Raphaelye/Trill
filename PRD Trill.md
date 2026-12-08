@@ -331,8 +331,11 @@ Every account is evaluated twice: at preview (so the user sees reasons before cl
 - **Vision LLM:** small cost per image.
 - **Hosting, database, queue, storage:** modest at MVP scale.
 - Idle connected accounts still cost money, so consider a policy for unused accounts.
-- **Idle-account policy (decided 26 November 2026):** MetaApi bills an account only while it is deployed, with a 6-hour minimum each time it starts. On Free and Pro, accounts start when the user begins a signal (at most one start per allowed signal) and stop after 6 idle hours. Premium keeps accounts deployed so Execute never waits.
-- **Pricing check:** `npm run check:pricing` in `web/` costs one heavy customer per plan (2 trading sessions a day, 22 trading days, signals at the plan limit, one account) and fails if a paid plan's margin drops below 30% or a free customer costs more than $3 a month. Its MetaApi ($20 per always-on account a month) and screenshot-reading ($0.02 per signal) figures are placeholders to replace with real rates.
+- **MetaApi rates (billing page, 3 December 2026; cloud-g2, High reliability, the only option on cloud-g2):** $0.0127575 an hour while an account is deployed, plus $0.076545 each time it is deployed. They also charge $0.001063125 an hour while an account is added but not deployed, and $2.12625 once for each new account added; adding the same account again later is charged at most once a month. An account deployed all month costs about $9.39. MetaApi support confirmed the deployment charge comes on top of the hours, and quoted prices 1–6% lower, excluding VAT; the cost model keeps the billing page's figures.
+- **Failed adds:** $0.105 each when an add is tried again after a permanent error, such as a wrong password or an unknown server. Trill never retries those automatically; it stops the account and asks the trader to re-enter their login.
+- **API usage:** the MetaApi API itself is free. Its requests use rate-limit credits, not money (5,000 credits per account every 10 seconds; one signal uses about 170 per account). CopyFactory, MetaStats and the risk-management API cost extra and aren't used.
+- **Idle-account policy (decided 26 November 2026):** MetaApi bills an account mostly while it is deployed, plus a charge each time it starts. On Free and Pro, accounts start when the user begins a signal (at most one start per allowed signal) and stop after 6 idle hours. Premium keeps accounts deployed so Execute never waits.
+- **Pricing check:** `npm run check:pricing` in `web/` costs one heavy customer per plan (2 trading sessions a day, 22 trading days, signals at the plan limit, one account) and fails if a paid plan's margin drops below 30% or a free customer costs more than $3 a month. It uses the MetaApi rates above and $0.01 per screenshot read (measured 1 December 2026 at $0.003–0.005, doubled for retries). On 3 December 2026 every plan passed: Free $2.81 a month, Pro 50% (44% yearly), Premium 70% (67% yearly).
 
 ## 17. Risks and mitigations
 
@@ -377,7 +380,7 @@ Screens to design first:
 2. Default selection: decided, no account is pre-selected; the user selects the accounts to execute on.
 3. Pending orders (limit/stop) in MVP: decided. Far from the current price, a limit order is used; close to it, the user picks Market or Limit.
 4. Remember last account selection between signals? Decided: no.
-5. Pricing model: decided, tiered and priced per connected account (updated 26 November 2026). Free: 1 account, 3 signals per week. Pro: $19 per account a month, up to 10 accounts, up to 20 signals per week. Premium: $49 per account a month, unlimited accounts, 10 signals a day (fair use), accounts stay connected. Yearly billing charges 10 months for 12. Prices are provisional until MetaApi's real per-account rate replaces the placeholder (Section 16).
+5. Pricing model: decided, tiered and priced per connected account (updated 26 November 2026). Free: 1 account, 3 signals per week. Pro: $19 per account a month, up to 10 accounts, up to 20 signals per week. Premium: $49 per account a month, unlimited accounts, 10 signals a day (fair use), accounts stay connected. Yearly billing charges 10 months for 12. MetaApi's real rates replaced the placeholder on 3 December 2026 and every plan still clears its margin (Section 16).
 6. Decided: Product name: Trill. \
 Typogrphy: IBM Plex Sans \
 Color: Silver for Background, darker silver gradient to create polished interface. \
@@ -385,3 +388,4 @@ Accent: Muted cyan.&#32;
 
 7. Decided: direction is worded **Long / Short** everywhere (landing page, New Signal tabs, code). Broker order types keep MetaTrader's names (buy limit, sell stop, and so on).
 8. Decided: Terms of Service and Privacy Policy are separate pages (`/terms`, `/privacy`), published as drafts until legal review (Section 13).
+9. Decided (4 December 2026): risk settings are open and flexible; the trader decides. Trill refuses only values that can't work (no risk at all, more than the whole balance, part of a trade) and shows a recommended range beside each setting. Outside it, Trill warns and says what the value means in money, but still saves it. Recommended: risk per trade 2% or less, max daily loss 5% of the balance or less, 10 or fewer open trades, minimum R:R of 1 or more.

@@ -56,7 +56,7 @@ async function SignalContent({ params, searchParams }: PageProps<"/signals/[sign
           </HeaderLink>
         }
       />
-      <SignalDetail view={found.view} now={found.data.now} />
+      <SignalDetail view={found.view} now={found.now} live={found.live} />
     </>
   );
 }

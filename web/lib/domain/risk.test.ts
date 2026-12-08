@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_RISK_SETTINGS, type RiskSettings, type TradingAccount } from "./accounts";
-import { floorToStep, lossPerLot, planOrder, previewAccount, sizePosition, type PreviewInput } from "./risk";
+import {
+  brokerSkip,
+  driftPointsFor,
+  floorToStep,
+  lossPerLot,
+  planOrder,
+  previewAccount,
+  sizePosition,
+  type PreviewInput,
+} from "./risk";
 import type { PriceLevels } from "./signals";
 import type { SymbolSpec } from "./symbols";
 
@@ -143,6 +152,23 @@ describe("previewAccount (PRD §8)", () => {
       expect(previewAccount(input({ spec: null }))).toMatchObject({ kind: "skip", code: "SYMBOL_NOT_FOUND" });
     });
 
+    it("finds an unmapped symbol in the broker's own list", () => {
+      const exness = account({ symbolMap: {} }, { brokerSymbols: ["EURUSDm", "XAUUSDm"] });
+      expect(previewAccount(input({ account: exness }))).toMatchObject({ kind: "ready", brokerSymbol: "XAUUSDm" });
+    });
+
+    it("starts an idle account whose broker has the symbol, before any market data exists for it", () => {
+      const idle = account({ symbolMap: {} }, { status: "idle", brokerSymbols: ["XAUUSDm"] });
+      expect(previewAccount(input({ account: idle, spec: null }))).toEqual({ kind: "starting", brokerSymbol: "XAUUSDm" });
+    });
+
+    it("starts an idle account whose symbol list hasn't been read yet, but not one whose list lacks it", () => {
+      const unread = account({ symbolMap: {} }, { status: "idle", brokerSymbols: [] });
+      expect(previewAccount(input({ account: unread, spec: null }))).toEqual({ kind: "starting", brokerSymbol: null });
+      const read = account({ symbolMap: {} }, { status: "connecting", brokerSymbols: ["EURUSDm"] });
+      expect(previewAccount(input({ account: read, spec: null }))).toMatchObject({ kind: "skip", code: "SYMBOL_NOT_FOUND" });
+    });
+
     it("skips a symbol outside the allowed list, and allows one inside it", () => {
       expect(previewAccount(input({ account: account({ allowedSymbols: ["EURUSD"] }) }))).toMatchObject({
         kind: "skip",
@@ -281,5 +307,33 @@ describe("planOrder (PRD §6.9)", () => {
 
   it("counts a distance equal to the tolerance as near", () => {
     expect(planOrder("short", 2001, { bid: 2000, ask: 2000.5 }, 1).near).toBe(true);
+  });
+});
+
+describe("brokerSkip (PRD §8, live checks)", () => {
+  const live = { connected: true, investor: false, tradeAllowed: true };
+
+  it("lets a connected, tradable account through", () => {
+    expect(brokerSkip(live, { tradable: true })).toBeNull();
+    expect(brokerSkip(live, null)).toBeNull();
+  });
+
+  it("names the first thing in the way, in the PRD's order", () => {
+    expect(brokerSkip(null, null)).toBe("ACCOUNT_OFFLINE");
+    expect(brokerSkip({ ...live, connected: false, investor: true }, null)).toBe("ACCOUNT_OFFLINE");
+    expect(brokerSkip({ ...live, investor: true, tradeAllowed: false }, null)).toBe("INVESTOR_PASSWORD");
+    expect(brokerSkip({ ...live, tradeAllowed: false }, { tradable: false })).toBe("TRADING_NOT_ALLOWED");
+    expect(brokerSkip(live, { tradable: false })).toBe("MARKET_CLOSED");
+  });
+});
+
+describe("driftPointsFor", () => {
+  it("uses the account's own tolerance for the symbol when set", () => {
+    expect(driftPointsFor({ XAUUSD: 150 }, "XAUUSD", { bid: 3778.75, ask: 3778.95 }, 0.001)).toBe(150);
+  });
+
+  it("defaults to about 0.02% of the price, in the symbol's points", () => {
+    expect(driftPointsFor({}, "XAUUSD", { bid: 3778.751, ask: 3778.951 }, 0.001)).toBe(756);
+    expect(driftPointsFor({}, "EURUSD", { bid: 1.08403, ask: 1.08409 }, 0.00001)).toBe(22);
   });
 });

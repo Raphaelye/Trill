@@ -4,7 +4,7 @@
   --pricing-cyan-ink: #125f75;
   scroll-margin-top: 96px;
   overflow-x: clip;
-  background: linear-gradient(180deg, #e3e3e3 0%, #dedede 100%);
+  background: linear-gradient(180deg, #e3e3e3 0%, #dedede 100%); /* taste-skill-ignore: the brand's silver → darker silver ground (PRD §20), joining Features' --trill-silver at the top */
   outline: none;
 }
 
@@ -20,15 +20,7 @@
   text-align: center;
 }
 
-.eyebrow {
-  color: var(--trill-cyan-text);
-  font-size: clamp(17px, 1.5vw, 21px);
-  font-weight: 600;
-  line-height: 1;
-}
-
 .heading h2 {
-  margin-top: 10px;
   color: var(--pricing-ink);
   font-size: clamp(40px, 5.2vw, 70px);
   font-weight: 600;
@@ -129,23 +121,29 @@
   border-radius: 26px;
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 360ms ease;
+    box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .highlighted {
   border-color: var(--trill-cyan);
 }
 
+/* Entrance (Pricing.tsx arms it just before a card scrolls into view). It moves with translate,
+   so the hover lift's transform stays free; the stagger is the animation's own delay. */
 .card[data-pending] {
-  transform: translateY(20px);
+  translate: 0 20px;
   opacity: 0;
-  transition-delay: var(--stagger, 0ms);
 }
 
 .card[data-entered] {
-  transform: translateY(0);
-  opacity: 1;
+  animation: card-in 600ms cubic-bezier(0.22, 1, 0.36, 1) var(--stagger, 0ms) backwards;
+}
+
+@keyframes card-in {
+  from {
+    translate: 0 20px;
+    opacity: 0;
+  }
 }
 
 .cardHeader {
@@ -195,12 +193,11 @@
 
 .priceAmount {
   color: var(--pricing-ink);
-  font-family: var(--trill-mono), "IBM Plex Mono", monospace;
   font-size: clamp(42px, 4vw, 54px);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.035em;
 }
 
 .priceNote,
@@ -275,13 +272,14 @@
 }
 
 .featureList li {
-  display: grid;
-  grid-template-columns: 19px minmax(0, 1fr);
-  align-items: start;
-  gap: 11px;
   color: var(--pricing-ink);
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.45;
+}
+
+/* "Everything in Free": the line the rest of a paid plan's list adds to. */
+.featureList li[data-lead] {
+  font-weight: 600;
 }
 
 .check {
@@ -346,7 +344,6 @@
 
 .comparison td {
   width: 19.33%;
-  font-family: var(--trill-mono), "IBM Plex Mono", monospace;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -361,9 +358,10 @@
   justify-content: center;
 }
 
+/* A full section gap after the table, so its last row never reads as a label on this heading. */
 .faq {
   max-width: 1000px;
-  margin: clamp(72px, 9vw, 120px) auto 0;
+  margin: clamp(96px, 9vw, 120px) auto 0;
 }
 
 .faq > h3 {
@@ -480,7 +478,7 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .card:hover {
     transform: translateY(-4px);
-    box-shadow: 0 18px 38px rgb(11 26 32 / 0.12);
+    box-shadow: 0 18px 38px rgb(11 26 32 / 0.12); /* taste-skill-ignore: hover lift only; cards carry no shadow at rest */
   }
 
   .cta:hover,
@@ -649,7 +647,7 @@
   }
 
   .faq {
-    margin-top: 72px;
+    margin-top: 96px;
   }
 
   .questionButton {
@@ -686,7 +684,7 @@
   }
 
   .card[data-pending] {
-    transform: none;
+    translate: none;
     opacity: 1;
   }
 

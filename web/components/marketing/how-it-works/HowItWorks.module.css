@@ -1,12 +1,16 @@
 /*
  * How It Works. Same --k / --kv units as the hero (1px at the 1440 × 1024 reference).
  *
+ * The section opens with .intro: the hero's graphite fading out to the page's silver, carrying
+ * the heading. Then the track: a dial (the Wove reference) beside the 3D scene.
+ *
  * Two modes, chosen by CSS alone so the page height never changes after load:
- *   static  The finished composition: pose C, every step lit, a normal-height section.
- *           Server render, reduced motion, no script.
+ *   static  The finished composition: pose C, the five steps as a numbered list, a normal-height
+ *           stage. Server render without script, and reduced motion.
  *   live    @media (scripting: enabled) and (prefers-reduced-motion: no-preference).
- *           The section is (1 + --hold) screens tall, the stage is sticky, and CSS starts the
- *           scene at pose A so nothing flashes before howItWorks.motion.ts takes over.
+ *           The track is (1 + --hold) screens tall, the stage is sticky, the dial shows one step
+ *           at a time, and CSS starts the scene at pose A so nothing flashes before
+ *           howItWorks.motion.ts takes over.
  *
  * The blocks below are ordered desktop static → desktop live → phone static → phone live;
  * later blocks override earlier ones at equal specificity.
@@ -18,46 +22,83 @@
 .hiw {
   --k: min(1px, calc(100vw / 1440));
   --kv: min(var(--k), calc(100svh / 1024));
+  --margin: calc(115.5 * var(--k));
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* The dial. Lengths are measured from the window's left edge; the circle's centre sits off
+     screen to the left, so only its arc shows. --dial-y is the height of the active step in the dial. */
+  --R: calc(560 * var(--k));
+  --peak: calc(165 * var(--k));
+  --dial-y: 50%;
+  --angle: 22deg;
+  --num: calc(104 * var(--k));
+  --num-gap: calc(26 * var(--k));
+  /* Marks away from the active step are drawn at this share of the active size. */
+  --small: 0.5;
+  --text-x: calc(var(--peak) + var(--num-gap) + 1.3 * var(--num) + 36 * var(--k));
+  --faint: #c2c2c2;
+
   position: relative;
   background: var(--trill-silver);
   outline: none; /* focus target for nav jumps only */
+  /* A nav jump lands with the heading near the top instead of on the dark start of the fade. */
+  scroll-margin-top: calc(120px - 30svh);
 }
 
-.track {
-  position: relative;
-}
+/* ---------------------------------------------------------------- */
+/* Intro: the fade out of the hero, with the heading                */
+/* ---------------------------------------------------------------- */
 
-.stage {
+.intro {
   position: relative;
-  height: 100svh;
-  min-height: 620px;
-  max-width: 1920px;
-  margin: 0 auto;
   display: grid;
-  /* Mirrored from the hero (copy left, phone right): the scene leads on the left here. */
-  grid-template-columns: minmax(0, 1fr) calc(548 * var(--k));
-  grid-template-areas: "scene copy";
-  column-gap: calc(48 * var(--k));
-  /* Equal side margins on the hero headline's edge. Top clears the header pill. */
-  padding: calc(104 * var(--kv)) calc(115.5 * var(--k)) calc(40 * var(--kv));
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: end;
+  column-gap: calc(64 * var(--k));
+  padding: 30svh var(--margin) calc(72 * var(--kv));
+  /* Warm dusk to silver over half a screen; the heading sits on the light end.
+     The first layer is the hero's gold key light (Hero.module.css .hero::before) with the same
+     ellipse, so it continues across the seam. The fade is a smoothstep through a warm taupe in
+     OKLab: it leaves the hero as gently as the hero arrives, so no crease shows. */
+  background:
+    radial-gradient( /* taste-skill-ignore: the hero's key light, continued */
+      46% 64svh at 80% -40svh,
+      rgb(233 165 76 / 0.2),
+      rgb(233 165 76 / 0.06) 55%,
+      rgb(233 165 76 / 0) 82%
+    ),
+    linear-gradient( /* taste-skill-ignore: the hero-to-page fade the user asked for (Banklio reference) */
+      180deg,
+      var(--trill-graphite-dusk) 0%,
+      #261f19 6.3%,
+      #302922 12.7%,
+      #403830 19%,
+      #544c43 25.3%,
+      #6b635a 31.7%,
+      #847c73 38%,
+      #9c958d 44.3%,
+      #b3ada7 50.7%,
+      #c6c3be 57%,
+      #d5d4d2 63.3%,
+      #dfdfde 69.7%,
+      var(--trill-silver) 76%
+    );
 }
 
-/* ---------------------------------------------------------------- */
-/* Copy                                                             */
-/* ---------------------------------------------------------------- */
-
-.copy {
-  grid-area: copy;
-  align-self: center;
-  min-width: 0;
+/* Where the ground is light enough for the header's ink again. */
+.toneEnd {
+  position: absolute;
+  left: 0;
+  top: 30%;
+  width: 1px;
+  height: 0;
 }
 
 .title {
-  font-size: calc(58 * var(--k));
-  line-height: 1.02;
-  font-weight: 600;
-  letter-spacing: -0.02em;
+  font-size: max(38px, calc(70 * var(--k)));
+  line-height: 1;
+  font-weight: 500;
+  letter-spacing: -0.035em;
   color: var(--trill-black);
 }
 
@@ -73,102 +114,176 @@
   display: inline-block;
 }
 
-.titleMuted {
-  color: var(--trill-grey-headline);
+.lede {
+  max-width: 25em;
+  padding-bottom: 0.3em;
+  font-size: max(18px, calc(21 * var(--k)));
+  line-height: 1.5;
+  color: var(--trill-black);
+  text-wrap: pretty;
 }
 
-.stepsTimeline {
+/* ---------------------------------------------------------------- */
+/* Track and stage                                                  */
+/* ---------------------------------------------------------------- */
+
+.track {
   position: relative;
-  width: calc(100% - 12px);
-  height: 14px;
-  margin: calc(34 * var(--kv)) 6px calc(14 * var(--kv));
 }
 
-.timelineTrack,
-.timelineFill {
+.stage {
+  position: relative;
+  min-height: 100svh;
+  max-width: 1920px;
+  margin: 0 auto;
+  display: grid;
+  /* Dial and steps on the left, as in the reference; the scene on the right. */
+  grid-template-columns: minmax(0, 1fr) calc(600 * var(--k));
+  grid-template-areas: "dial scene";
+  column-gap: calc(56 * var(--k));
+  padding: calc(40 * var(--kv)) var(--margin) calc(64 * var(--kv));
+}
+
+.dialArea {
+  grid-area: dial;
+  position: relative;
+  min-width: 0;
+}
+
+/* ---------------------------------------------------------------- */
+/* The dial (live layout only)                                      */
+/* ---------------------------------------------------------------- */
+
+.dial {
+  display: none;
   position: absolute;
-  top: 6px;
-  left: 0;
+  top: 0;
+  bottom: 0;
+  left: calc(-1 * var(--margin));
   right: 0;
-  height: 2px;
-  border-radius: 999px;
+  pointer-events: none;
+  --p: 0;
 }
 
-.timelineTrack {
-  background: #b7b7b7;
-}
-
-.timelineFill {
-  right: auto;
-  width: 100%;
-  background: var(--trill-cyan);
-  transform: scaleX(1);
-  transform-origin: left center;
-}
-
-.timelineMark {
+.wheel {
   position: absolute;
-  top: 1px;
-  width: 12px;
-  height: 12px;
-  border: 2px solid #777;
+  inset: 0;
+  transform-origin: calc(var(--peak) - var(--R)) var(--dial-y);
+}
+
+.arc {
+  position: absolute;
+  left: calc(var(--peak) - 2 * var(--R));
+  top: calc(var(--dial-y) - var(--R));
+  width: calc(2 * var(--R));
+  height: calc(2 * var(--R));
+  overflow: visible;
+  fill: none;
+  stroke: #c9c9c9;
+  stroke-width: 1.5;
+}
+
+/* Each mark turns about the circle's centre: its own step at 3 o'clock is upright and in ink;
+   the further it is from the active step (--p), the further round, the smaller and the fainter. */
+.mark {
+  --d: max(calc(var(--i) - var(--p)), calc(var(--p) - var(--i)));
+  --t: max(0, calc(1 - var(--d)));
+  position: absolute;
+  left: calc(var(--peak) - var(--R));
+  top: var(--dial-y);
+  width: 0;
+  height: 0;
+  transform: rotate(calc((var(--i) - var(--p)) * var(--angle)));
+}
+
+.markDot {
+  position: absolute;
+  left: var(--R);
+  top: 0;
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
   border-radius: 50%;
-  background: var(--trill-silver);
-  transform: translateX(-50%);
-  transition:
-    background-color 200ms ease,
-    border-color 200ms ease;
+  background: color-mix(in oklab, var(--trill-cyan) calc(var(--t) * 100%), #b6b6b6);
+  transform: scale(calc(0.75 + 0.6 * var(--t)));
 }
 
-.timelineMark[data-step="1"] {
-  transform: none;
+.markNum {
+  position: absolute;
+  left: calc(var(--R) + var(--num-gap));
+  top: 0;
+  font-size: var(--num);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  /* IBM Plex's slashed zero, as on the reference's dial. */
+  font-feature-settings: "zero" 1, "tnum" 1;
+  white-space: nowrap;
+  color: color-mix(in oklab, var(--trill-black) calc(var(--t) * 100%), var(--faint));
+  transform: translateY(-50%) scale(calc(var(--small) + (1 - var(--small)) * var(--t)));
+  transform-origin: 0 50%;
 }
 
-.timelineMark[data-step="3"] {
-  transform: translateX(-100%);
-}
-
-.stage:not([data-step]) .timelineMark[data-step="3"] {
-  border-color: var(--trill-ink);
-  background: var(--trill-cyan);
-}
+/* ---------------------------------------------------------------- */
+/* Steps                                                            */
+/* ---------------------------------------------------------------- */
 
 .steps {
   list-style: none;
   display: grid;
-  row-gap: calc(28 * var(--kv));
+  /* minmax(0, …): the stop control's intrinsic width must not widen the column past the space. */
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: calc(34 * var(--kv));
+  padding-top: calc(64 * var(--kv));
 }
 
-.step {
-  opacity: 1;
-  transition: opacity 240ms ease;
+.stepIn {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: calc(28 * var(--k));
+  align-items: start;
+}
+
+/* The static list's own numbers; in the live layout the dial carries them. */
+.stepNum {
+  min-width: 1.3em;
+  font-size: max(30px, calc(44 * var(--k)));
+  font-weight: 600;
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+  font-feature-settings: "zero" 1, "tnum" 1;
+  color: var(--faint);
+}
+
+.stepBody {
+  min-width: 0;
 }
 
 .stepTitle {
-  font-size: max(20px, calc(28 * var(--k)));
+  font-size: max(21px, calc(27 * var(--k)));
   line-height: 1.2;
   font-weight: 600;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   color: var(--trill-black);
-  transition: color 200ms ease;
+  text-wrap: balance;
 }
 
 .stepText {
-  margin-top: calc(8 * var(--k));
-  max-width: 29em;
-  font-size: max(18px, calc(22 * var(--k)));
-  line-height: 1.45;
-  font-weight: 450;
+  margin-top: calc(10 * var(--k));
+  max-width: 30em;
+  text-wrap: pretty;
+  font-size: max(17px, calc(19 * var(--k)));
+  line-height: 1.5;
   color: var(--trill-black);
 }
 
 /* The live control: the stop loss of the drawn trade. */
 .control {
-  margin-top: calc(16 * var(--k));
+  margin-top: calc(18 * var(--k));
   display: flex;
   align-items: center;
-  gap: 14px;
-  font-size: max(18px, calc(21 * var(--k)));
+  gap: 12px;
+  font-size: max(17px, calc(19 * var(--k)));
 }
 
 .controlLabel {
@@ -178,7 +293,7 @@
 .range {
   flex: 1;
   min-width: 0;
-  max-width: 260px;
+  max-width: 220px;
   height: 32px;
   accent-color: var(--trill-cyan);
   cursor: grab;
@@ -227,6 +342,27 @@
   mix-blend-mode: multiply;
 }
 
+/* The WebGL slab and box (howItWorks.gl.ts), under the HTML layer. It fades in over the CSS
+   slab once its first frame is drawn; the CSS copies then step aside. */
+.gl {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 500ms ease;
+  pointer-events: none;
+}
+
+.viewport[data-gl="on"] .gl {
+  opacity: 1;
+}
+
+.viewport[data-gl="on"] .floor,
+.viewport[data-gl="on"] .slab {
+  visibility: hidden;
+}
+
 .scene {
   --w: min(calc(100cqw / 700), calc(100cqh / 900));
   position: absolute;
@@ -248,7 +384,15 @@
   transform-style: preserve-3d;
 }
 
-/* Pose C unless a mode below says otherwise; GSAP writes --ax … inline while scrubbing. */
+/* The pointer tilt, in degrees; the motion writes --tx/--ty and the WebGL layer reads them. */
+.tilt {
+  --tx: 0;
+  --ty: 0;
+  transform: rotateY(calc(var(--ty) * 1deg)) rotateX(calc(var(--tx) * 1deg));
+}
+
+/* Pose C unless a mode below says otherwise; GSAP writes --ax … inline while scrubbing.
+   --paste wakes the screen with the chart (0 → 1); --shadow is the lifted box's shadow. */
 .world {
   --ax: var(--cd-ax);
   --ay: var(--cd-ay);
@@ -257,6 +401,8 @@
   --cy: var(--cd-cy);
   --cs: var(--cd-cs);
   --lift: var(--cd-lift);
+  --paste: 1;
+  --shadow: 1;
   transform: translate3d(calc(var(--cx) * var(--w)), calc(var(--cy) * var(--w)), 0)
     rotateX(calc(var(--ax) * 1deg)) rotateY(calc(var(--ay) * 1deg)) rotateZ(calc(var(--az) * 1deg))
     scale(var(--cs));
@@ -302,6 +448,7 @@
   width: 100%;
   height: 100%;
   border-radius: calc(18 * var(--w));
+  opacity: var(--paste);
   transform: translateZ(0.1px);
 }
 
@@ -315,7 +462,7 @@
   border-radius: calc(4 * var(--w));
   background: #000;
   filter: blur(calc(10 * var(--w)));
-  opacity: 0.55;
+  opacity: calc(0.55 * var(--shadow));
   transform: translate3d(calc(8 * var(--w)), calc(10 * var(--w)), 0.5px);
 }
 
@@ -326,6 +473,7 @@
   top: calc(var(--by) * var(--w));
   width: calc(var(--bw) * var(--w));
   height: 0;
+  opacity: var(--paste);
   transform-style: preserve-3d;
   transform: translateZ(calc(var(--lift) * var(--w)));
 }
@@ -394,11 +542,15 @@
   --x: var(--dx);
   --y: var(--dy);
   --z: var(--dz);
+  /* The cards' own unit: the scene's, but never below their text's floor (.ui is 15 units, at
+     least 13px). On a short screen the scene shrinks and the cards stop at that floor; spaced in
+     the scene's unit they would then pile onto each other. */
+  --cu: max(var(--w), calc(13px / 15));
   position: absolute;
   left: 0;
   top: 0;
   transform-style: preserve-3d;
-  transform: translate3d(calc(var(--x) * var(--w)), calc(var(--y) * var(--w)), calc(var(--z) * var(--w)));
+  transform: translate3d(calc(var(--x) * var(--cu)), calc(var(--y) * var(--cu)), calc(var(--z) * var(--cu)));
 }
 
 /* Where each label hangs from its point. */
@@ -462,8 +614,45 @@
 
 /* Step 1 and 2 details; the finished composition (pose C) has moved past them. */
 .dirPop,
-.rrPop {
+.rrPop,
+.hintPop {
   visibility: hidden;
+}
+
+/* Step 1: the empty screen waits for the chart (PRD §6.4's visible "Paste image" hint). */
+.hint {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  height: 2.7em;
+  padding: 0 0.55em 0 1em;
+  border-radius: 999px;
+  background: #fff;
+  white-space: nowrap;
+  box-shadow: 0 0.6em 1.4em -0.5em rgb(0 0 0 / 0.45); /* taste-skill-ignore: data-ui, floats in 3D */
+}
+
+.hintIcon {
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--trill-ink);
+}
+
+.keys {
+  display: flex;
+  gap: 0.25em;
+}
+
+.key {
+  min-width: 1.9em;
+  padding: 0.2em 0.45em;
+  border-radius: 0.45em;
+  background: #eef0f1;
+  color: #3d474c;
+  font: inherit;
+  font-size: 0.82em;
+  font-weight: 500;
+  text-align: center;
 }
 
 .pill {
@@ -600,14 +789,40 @@
   color: #9aa1a6;
 }
 
-.cardMeta {
+/* Risk, then Filled (step 5), in one cell. The finished composition shows Filled. */
+.cardMetaStates {
+  display: grid;
   margin-top: 0.35em;
+}
+
+.cardMeta {
+  grid-area: 1 / 1;
   font-size: 0.88em;
   color: #5d6569;
   white-space: nowrap;
 }
 
+.cardRisk {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.cardFilled {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: #12814a;
+  font-weight: 500;
+}
+
+.filledIcon {
+  width: 1.05em;
+  height: 1.05em;
+}
+
+/* Execute, then Placed (step 5), in one cell, so the pill keeps its size. */
 .execute {
+  display: grid;
   height: 2.9em;
   padding: 0 1.4em;
   border-radius: 999px;
@@ -618,6 +833,25 @@
   line-height: 2.9em;
   white-space: nowrap;
   box-shadow: 0 0.9em 1.8em -0.9em rgb(11 26 32 / 0.35); /* taste-skill-ignore: data-ui, floats in 3D */
+}
+
+.executeLabel,
+.placedLabel {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+}
+
+.executeLabel {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.placedIcon {
+  width: 1em;
+  height: 1em;
 }
 
 /* Rolling lot figures: each digit is a 0–9 strip moved with a transform. */
@@ -650,8 +884,9 @@
   text-align: center;
 }
 
+
 /* ================================================================ */
-/* Desktop live: tall track, sticky stage, scene starts at pose A   */
+/* Desktop live: tall track, sticky stage, the dial, pose A         */
 /* ================================================================ */
 
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
@@ -662,7 +897,61 @@
   .stage {
     position: sticky;
     top: 0;
+    height: 100svh;
     min-height: 0;
+    /* Top clears the scrolled header pill (14px + 62k, SiteNav.module.css .scrolled), then the
+       plate keeps the same gap above as below. */
+    padding: calc(14px + 62 * var(--k) + 44 * var(--kv)) var(--margin) calc(44 * var(--kv));
+    overflow: clip;
+  }
+
+  .dial {
+    display: block;
+  }
+
+  /* One step at a time, beside the active mark, its block centred on the mark's height. */
+  .steps {
+    position: absolute;
+    left: calc(var(--text-x) - var(--margin));
+    right: 0;
+    top: var(--dial-y);
+    transform: translateY(-50%);
+    padding: 0;
+  }
+
+  .stepIn {
+    display: block;
+  }
+
+  .stepNum {
+    display: none;
+  }
+
+  /* Only the active step is shown, rising in as the dial lands on it. The waiting steps are
+     visually hidden but stay in the accessibility tree; the stop control stays focusable, and
+     focusing it scrolls the story to its step (see HowItWorks.tsx). */
+  .step {
+    position: absolute;
+    width: 1px; /* taste-skill-ignore: visually hidden, not a rule */
+    height: 1px; /* taste-skill-ignore: visually hidden for screen readers, not a rule */
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .stage:not([data-step]) .step[data-step="1"],
+  .stage[data-step="1"] .step[data-step="1"],
+  .stage[data-step="2"] .step[data-step="2"],
+  .stage[data-step="3"] .step[data-step="3"],
+  .stage[data-step="4"] .step[data-step="4"],
+  .stage[data-step="5"] .step[data-step="5"] {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip-path: none;
+    white-space: normal;
+    animation: step-in 520ms var(--ease-out) both;
   }
 
   .world {
@@ -673,14 +962,13 @@
     --cy: var(--ad-cy);
     --cs: var(--ad-cs);
     --lift: var(--ad-lift);
+    --paste: 0;
+    --shadow: 0;
   }
 
-  .liftShadow {
-    opacity: 0;
-  }
-
-  /* Pose A shows the Buy / Sell choice; the motion fades it out on the way to B. */
-  .dirPop {
+  /* Pose A shows the Long / Short choice and the empty screen's paste hint. */
+  .dirPop,
+  .hintPop {
     visibility: visible;
   }
 
@@ -698,61 +986,62 @@
     --z: var(--oz);
   }
 
-  .timelineFill {
-    transform: scaleX(0);
+  /* Execute and the cards' risk lines first; Placed and Filled arrive in step 5. */
+  .executeLabel,
+  .card .cardRisk {
+    opacity: 1;
+    visibility: visible;
   }
 
-  .stage:not([data-step]) .timelineMark[data-step="1"] {
-    border-color: var(--trill-ink);
-    background: var(--trill-cyan);
-  }
-
-  .stage[data-step="1"] .timelineMark[data-step="1"],
-  .stage[data-step="2"] .timelineMark[data-step="2"],
-  .stage[data-step="3"] .timelineMark[data-step="3"] {
-    border-color: var(--trill-ink);
-    background: var(--trill-cyan);
-  }
-
-  .stage[data-step="1"] .step:not([data-step="1"]) .stepTitle,
-  .stage[data-step="2"] .step:not([data-step="2"]) .stepTitle,
-  .stage[data-step="3"] .step:not([data-step="3"]) .stepTitle {
-    color: #626262;
-  }
-
-  .stage:not([data-step]) .step:not([data-step="1"]),
-  .stage[data-step="1"] .step:not([data-step="1"]),
-  .stage[data-step="2"] .step:not([data-step="2"]),
-  .stage[data-step="3"] .step:not([data-step="3"]) {
-    opacity: 0.38;
+  .placedLabel,
+  .card .cardFilled {
+    opacity: 0;
+    visibility: hidden;
   }
 }
 
 /* ================================================================ */
-/* Phone static: title, scene, then the steps in order              */
+/* Phone static: intro, scene, then the steps in order              */
 /* ================================================================ */
 
 @media (max-width: 1023px) {
   .hiw {
     --k: 0.92px;
+    --margin: 16px;
+    --R: 340px;
+    --peak: 40px;
+    --angle: 24deg;
+    --num: 56px;
+    --num-gap: 14px;
+    --text-x: calc(var(--peak) + var(--num-gap) + 1.3 * var(--num) + 14px);
+    scroll-margin-top: calc(96px - min(30svh, 240px));
   }
 
-  .stage {
-    height: auto;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-    padding: 84px 16px 56px;
-  }
-
-  .copy {
-    display: contents;
+  .intro {
+    display: block;
+    /* Capped: on a tall tablet a full 30svh of fade reads as an empty band. */
+    padding: min(30svh, 240px) var(--margin) 64px;
   }
 
   .title {
-    order: 0;
-    font-size: clamp(30px, 8.6vw, 52px);
+    font-size: clamp(36px, 10vw, 60px);
+  }
+
+  .lede {
+    margin-top: 18px;
+    font-size: 18px;
+  }
+
+  .stage {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    padding: 0 var(--margin) 64px;
+  }
+
+  .dialArea {
+    order: 2;
   }
 
   .viewport {
@@ -761,28 +1050,31 @@
     border-radius: 28px;
   }
 
-  .stepsTimeline {
-    order: 2;
-    margin: 4px 6px 0;
+  .steps {
+    row-gap: 28px;
+    padding-top: 0;
   }
 
-  .steps {
-    order: 3;
-    row-gap: 24px;
+  .stepIn {
+    column-gap: 16px;
+  }
+
+  .stepNum {
+    font-size: 30px;
   }
 
   .stepTitle {
-    font-size: 23px;
+    font-size: 21px;
   }
 
   .stepText {
     margin-top: 6px;
-    font-size: 19px;
+    font-size: 17px;
   }
 
   .control {
     margin-top: 12px;
-    font-size: 18px;
+    font-size: 17px;
   }
 
   .range {
@@ -808,6 +1100,7 @@
     --x: var(--mx);
     --y: var(--my);
     --z: var(--mz);
+    --cu: max(var(--w), calc(12px / 15));
   }
 
   /* The cards cover the box here, so its level pills are not shown in the final pose. */
@@ -820,8 +1113,35 @@
   }
 }
 
+/* Phones: the label and value share a line and the slider takes the full width under them, so it
+   stays a thumb-sized control in the narrow step column. */
+@media (max-width: 639px) {
+  .control {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label value"
+      "range range";
+    row-gap: 2px;
+  }
+
+  .controlLabel {
+    grid-area: label;
+  }
+
+  .controlValue {
+    grid-area: value;
+    text-align: right;
+  }
+
+  .range {
+    grid-area: range;
+    width: 100%;
+  }
+}
+
 /* ================================================================ */
-/* Phone live: one screen, the active step under the scene          */
+/* Phone live: one screen, the scene above the dial                 */
 /* ================================================================ */
 
 @media (max-width: 1023px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
@@ -829,51 +1149,28 @@
     height: 100svh;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr) 40svh;
     grid-template-areas: none;
-    gap: 16px 0;
-    padding: 84px 16px 24px;
-  }
-
-  .title {
-    grid-row: 1;
-    grid-column: 1;
+    gap: 0;
+    padding: 84px var(--margin) 0;
   }
 
   .viewport {
     grid-area: auto;
-    grid-row: 2;
+    grid-row: 1;
     grid-column: 1;
     height: auto;
+    /* Over the dial's arc where they meet. */
+    z-index: 1;
+  }
+
+  .dialArea {
+    grid-row: 2;
+    grid-column: 1;
   }
 
   .steps {
-    grid-row: 3;
-    grid-column: 1;
-    margin-top: 0;
-    padding-top: 30px;
-  }
-
-  .stepsTimeline {
-    grid-row: 3;
-    grid-column: 1;
-    align-self: start;
-    margin: 0 6px 8px;
-  }
-
-  /* All steps share one cell (sized to the tallest), so switching never moves the layout. */
-  .step {
-    grid-area: 1 / 1;
-  }
-
-  /* The waiting steps stay in the accessibility tree. The stop control stays focusable and
-     scrolling it into view advances the story to this step (see HowItWorks.tsx). */
-  .stage:not([data-step]) .step:not([data-step="1"]),
-  .stage[data-step="1"] .step:not([data-step="1"]),
-  .stage[data-step="2"] .step:not([data-step="2"]),
-  .stage[data-step="3"] .step:not([data-step="3"]) {
-    opacity: 0;
-    pointer-events: none;
+    max-width: 30em;
   }
 
   .world {
@@ -893,14 +1190,27 @@
   }
 }
 
+/* Tablets: a step is three short lines here, so the band shrinks and the scene takes the room. */
+@media (min-width: 640px) and (max-width: 1023px) and (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .stage {
+    grid-template-rows: minmax(0, 1fr) 34svh;
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .timelineMark,
-  .stepTitle,
   .card,
   .cardCheck,
   .cardReady,
   .cardSkipped,
-  .rollerStrip {
+  .rollerStrip,
+  .gl {
     transition: none;
   }
 }

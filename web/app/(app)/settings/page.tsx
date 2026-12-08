@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { auth, currentUser } from "@clerk/nextjs/server";
+import { auth } from "@clerk/nextjs/server";
 import { SignOutButton } from "@clerk/nextjs";
 import {
   ArrowRight01Icon,
@@ -12,21 +12,19 @@ import {
 } from "@hugeicons/core-free-icons";
 import type { IconSvgElement } from "@hugeicons/react";
 import { PageTitle } from "@/components/app-shell/PageHeader";
+import { ProfileSummary } from "@/components/app/settings/ProfileSummary";
 import s from "@/components/app/settings/Settings.module.css";
 import { Icon } from "@/components/ui/Icon";
 import { limitLabel } from "@/lib/app-data/derive";
 import { getAppData } from "@/lib/app-data/queries";
 import { PLANS } from "@/lib/domain/plans";
-import { initials } from "@/lib/format";
 import { ROUTES } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
   await auth.protect();
-  const [user, data] = await Promise.all([currentUser(), getAppData()]);
-  const name = user?.fullName ?? "";
-  const email = user?.primaryEmailAddress?.emailAddress ?? "";
+  const data = await getAppData();
   const plan = PLANS[data.plan.planId];
 
   const sections: { href: string; icon: IconSvgElement; label: string; sub: string }[] = [
@@ -50,15 +48,7 @@ export default async function SettingsPage() {
     <>
       <PageTitle title="Settings" />
       <div className={s.stack}>
-        <div className={`${s.card} ${s.profile}`}>
-          <span className={s.avatar} aria-hidden="true">
-            {name ? initials(name) : <Icon icon={UserIcon} size={22} />}
-          </span>
-          <div className={s.who}>
-            <span className={s.name}>{name || email}</span>
-            {name && email && <span className={s.email}>{email}</span>}
-          </div>
-        </div>
+        <ProfileSummary />
 
         <nav aria-label="Settings sections">
           <ul className={s.navList}>

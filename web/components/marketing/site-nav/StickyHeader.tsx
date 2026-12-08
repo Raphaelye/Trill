@@ -18,7 +18,18 @@ export function StickyHeader({ className, children }: { className: string; child
     let frame = 0;
     const update = () => {
       frame = 0;
+      // Over a dark hero the bar turns ivory; the CSS covers the top of the page on its own
+      // (body:has), this covers the scrolled pill until the dark ground ends. That is the hero's
+      // bottom edge, or a [data-tone-end] marker further down when the dark fades out slowly
+      // (How It Works' intro). Read both rects before writing either attribute, so a frame never
+      // forces layout twice.
+      const hero = document.querySelector('[data-hero][data-tone="dark"]');
+      const toneEnd = hero && document.querySelector("[data-tone-end]");
+      const bar = header.firstElementChild;
+      const darkEnd = toneEnd ? toneEnd.getBoundingClientRect().top : hero?.getBoundingClientRect().bottom;
+      const overHero = darkEnd !== undefined && bar !== null && darkEnd > bar.getBoundingClientRect().bottom - 8;
       header.toggleAttribute("data-scrolled", window.scrollY > 8);
+      header.toggleAttribute("data-over-hero", overHero);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);

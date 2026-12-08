@@ -19,7 +19,7 @@ export function DirectionToggle() {
   return (
     <div className={s.row}>
       <span className={s.label} id="direction-label">
-        Direction:
+        Direction
       </span>
       <div className={s.track} role="group" aria-labelledby="direction-label" data-active={direction}>
         <span className={s.indicator} aria-hidden="true" />

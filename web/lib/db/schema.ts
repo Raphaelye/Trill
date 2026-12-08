@@ -1,4 +1,6 @@
 import { sql } from "drizzle-orm";
+// Relative, not "@/": drizzle-kit loads this file outside Next and the tsconfig paths.
+import type { ReadLevels } from "../domain/signals";
 import {
   boolean,
   index,
@@ -78,12 +80,27 @@ export const tradingAccounts = pgTable(
     /** Set once MetaApi has provisioned the account; the password went to MetaApi only. */
     metaapiAccountId: text().unique(),
     label: text().notNull(),
-    broker: text().notNull(),
+    /** The MetaTrader login number. Not a secret; it finds the account on MetaApi again. */
+    login: text().notNull(),
+    /** The broker's company name, as MetaApi reports it once connected. */
+    broker: text(),
     server: text().notNull(),
     platform: platform().notNull(),
+    /** MetaApi region the account runs in; it picks the trading API's address. */
+    region: text(),
     isDemo: boolean().notNull().default(false),
     /** The account currency, as MetaApi reports it. */
     currency: text(),
+    /** Figures last read from MetaApi; live while online, last known while idle. */
+    balance: money(),
+    equity: money(),
+    freeMargin: money(),
+    figuresAt: timestamp({ withTimezone: true }),
+    /** When the account was last started on MetaApi, and when it last reached the broker after that. */
+    deployedAt: timestamp({ withTimezone: true }),
+    connectedAt: timestamp({ withTimezone: true }),
+    /** Why the account is offline, in words for the trader; null otherwise. */
+    statusReason: text(),
     riskPct: numeric({ precision: 5, scale: 2, mode: "number" }).notNull().default(1),
     maxDailyLossUnit: lossLimitUnit().notNull().default("percent"),
     maxDailyLossValue: money().notNull().default(3),
@@ -93,6 +110,18 @@ export const tradingAccounts = pgTable(
     maxLot: lots(),
     driftTolerance: jsonb().$type<Record<string, number>>().notNull().default({}),
     symbolMap: jsonb().$type<Record<string, string>>().notNull().default({}),
+    /**
+     * Every symbol name the broker offers this account, e.g. "XAUUSDm", read from MetaApi while
+     * the account is online and kept, so symbols resolve while it is idle (lib/domain/symbols.ts).
+     */
+    brokerSymbols: text().array().notNull().default(sql`'{}'::text[]`),
+    brokerSymbolsAt: timestamp({ withTimezone: true }),
+    /**
+     * Started for a signal on a plan that connects on demand: stays running until then, and is
+     * stopped after it by lib/app-data/accountUpkeep.ts (PRD §16, IDLE_DISCONNECT_HOURS). Null when
+     * the account was started only to check it works, which stops it once it has connected.
+     */
+    keepDeployedUntil: timestamp({ withTimezone: true }),
     enabled: boolean().notNull().default(true),
     status: connectionStatus().notNull().default("connecting"),
     createdAt: createdAt(),
@@ -121,6 +150,8 @@ export const signals = pgTable(
     imageKey: text(),
     /** The chart reader's answer exactly as returned, to measure how often traders correct it. */
     rawParse: jsonb(),
+    /** What the reader read, as numbers (null where it couldn't), so the signal's page marks edits. */
+    readLevels: jsonb().$type<ReadLevels>(),
     wasEdited: boolean().notNull().default(false),
     /** Generated on Confirm; a repeat is rejected as DUPLICATE_SIGNAL (PRD §6.8, §9.3). */
     idempotencyKey: text().notNull().unique(),
@@ -169,10 +200,31 @@ export const executions = pgTable(
     fillPrice: price(),
     /** Written on the broker order, to reconcile after a timeout without duplicating it. */
     clientId: text().notNull().unique(),
+    /** The broker's own name for the symbol the order went out on, e.g. "XAUUSDm". */
+    brokerSymbol: text(),
+    /** A failed order the trader may send again from the signal's page (PRD §6.10, §9.3). */
+    retryable: boolean().notNull().default(false),
+
+    // The queue (PRD §6.9, §11). Each execution is its own job, taken by the worker with
+    // FOR UPDATE SKIP LOCKED, so no second service is needed (lib/execution/store.ts).
+    /** When the order was queued, on Execute or on Retry. One left too long isn't sent at all. */
+    queuedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** The earliest the worker may take the job: later after a requote, a busy broker or an outage. */
+    runAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    attempts: integer().notNull().default(0),
+    /** The worker holding the job and until when. A lapsed lease is taken again; every write checks the lease. */
+    leaseId: text(),
+    lockedUntil: timestamp({ withTimezone: true }),
+    /**
+     * Set just before the order goes to the broker. From then on an order may exist, so a lost
+     * answer is reconciled by clientId and never sent again blindly (PRD §9.3).
+     */
+    sentAt: timestamp({ withTimezone: true }),
+    finishedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index().on(t.signalId)],
+  (t) => [index().on(t.signalId), index().on(t.status, t.runAt)],
 );
 
 /** Confirmations, edits and settings changes (PRD §6.11, §12). */

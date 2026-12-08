@@ -55,6 +55,7 @@ function sampleAccounts(): AccountView[] {
       snapshot: { balance: 100_000, equity: 100_236.4, freeMargin: 96_412.8, currency: "USD" },
       lastKnownBalance: 100_000,
       currency: "USD",
+      statusReason: null,
       isDemo: false,
       openTrades: 2,
       dailyLossPct: 0.4,
@@ -66,6 +67,7 @@ function sampleAccounts(): AccountView[] {
       snapshot: { balance: 25_000, equity: 24_912.75, freeMargin: 24_168.3, currency: "USD" },
       lastKnownBalance: 25_000,
       currency: "USD",
+      statusReason: null,
       isDemo: false,
       openTrades: 1,
       dailyLossPct: 0.3,
@@ -77,6 +79,7 @@ function sampleAccounts(): AccountView[] {
       snapshot: { balance: 10_000, equity: 10_184.2, freeMargin: 8_912.6, currency: "USD" },
       lastKnownBalance: 10_000,
       currency: "USD",
+      statusReason: null,
       isDemo: true,
       openTrades: 5,
       dailyLossPct: 0,
@@ -88,6 +91,7 @@ function sampleAccounts(): AccountView[] {
       snapshot: null,
       lastKnownBalance: 5_000,
       currency: "USD",
+      statusReason: null,
       isDemo: false,
       openTrades: 0,
       dailyLossPct: 0,
@@ -272,6 +276,7 @@ function sampleSignals(now: Date, accounts: AccountView[]): SignalView[] {
         brokerOrderId: e.order ?? null,
         fillPrice: e.fill ?? null,
         clientId: `trill-${s.id}-${e.account}`,
+        retryable: e.status === "failed" || e.status === "unconfirmed",
         createdAt,
         updatedAt: createdAt,
       };
@@ -407,6 +412,7 @@ export function sampleOutcome(view: SignalView, kind: OutcomeSample): SignalView
         fillPrice: null,
         code: { kind: "error", code: "TRADE_RETCODE_PRICE_OFF" },
         message: "The broker rejected the order (off quotes).",
+        retryable: true,
       };
     }
     return e;

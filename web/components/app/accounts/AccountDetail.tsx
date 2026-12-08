@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Add01Icon,
   ArrowDataTransferHorizontalIcon,
   ArrowRight01Icon,
   ArrowRight02Icon,
+  CheckmarkCircle02Icon,
   Delete02Icon,
   MoreHorizontalIcon,
   PencilEdit02Icon,
@@ -15,10 +17,16 @@ import {
   UnavailableIcon,
 } from "@hugeicons/core-free-icons";
 import { usePendingBackend } from "@/components/app-shell/PendingBackend";
-import { DemoTag, DirectionTag, Meter, OutcomeChip, StatusPill } from "@/components/app/bits";
+import { DemoTag, DirectionTag, DisabledTag, Meter, OutcomeChip, StatusPill } from "@/components/app/bits";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
 import { MenuButton, MenuHeader, Popover } from "@/components/ui/Popover";
+import { deleteAccount, restartAccount } from "@/lib/app-data/accountActions";
+import { updateAccount } from "@/lib/app-data/accountSettingsActions";
+import { ROUTES } from "@/lib/routes";
 import type { AccountDetailData } from "./accountDetailData";
+import { ConnectionWatcher } from "./ConnectionWatcher";
+import { SettingEditor, type EditTarget } from "./SettingEditor";
 import s from "./AccountDetail.module.css";
 
 type Tab = "overview" | "risk" | "symbols";
@@ -51,13 +59,46 @@ function useTab(): [Tab, (tab: Tab) => void] {
   ];
 }
 
+const UNREACHABLE = { ok: false as const, message: "Trill couldn't reach the server. Try again." };
+
 /** The kebab menu: a dropdown on desktop, the bottom sheet on phones (PhoneAccountActions). */
 export function AccountActions({ data }: { data: AccountDetailData }) {
   const notify = usePendingBackend();
+  const router = useRouter();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
+  const [confirmToggle, setConfirmToggle] = useState(false);
+  const [toggling, setToggling] = useState(false);
+  const [toggleError, setToggleError] = useState<string | null>(null);
   const open = (tab: Tab) => {
     window.location.hash = tab;
   };
+
+  async function toggle() {
+    setToggling(true);
+    setToggleError(null);
+    const result = await updateAccount(data.id, { field: "enabled", value: !data.enabled }).catch(() => UNREACHABLE);
+    if (result.ok) setConfirmToggle(false);
+    else setToggleError(result.message);
+    setToggling(false);
+  }
+
+  async function remove() {
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await deleteAccount(data.id).catch(() => UNREACHABLE);
+    if (result.ok) {
+      router.replace(ROUTES.accounts);
+      return;
+    }
+    setDeleteError(result.message);
+    setDeleting(false);
+  }
+
   return (
+    <>
     <Popover
       triggerClassName={s.kebab}
       triggerLabel={`Actions for ${data.label}`}
@@ -72,33 +113,119 @@ export function AccountActions({ data }: { data: AccountDetailData }) {
         sub={`${data.symbols.length} ${data.symbols.length === 1 ? "symbol" : "symbols"} mapped`}
         onClick={() => open("symbols")}
       />
-      <MenuButton icon={PencilEdit02Icon} label="Rename" onClick={() => notify("Rename")} />
+      <MenuButton icon={PencilEdit02Icon} label="Rename" onClick={() => setRenaming(true)} />
       <MenuButton
         icon={RefreshIcon}
         label="Reconnect"
         sub="After you change the master password"
         onClick={() => notify("Reconnect")}
       />
-      <MenuButton
-        icon={UnavailableIcon}
-        label="Disable account"
-        sub="Not offered for new signals until you enable it"
-        onClick={() => notify("Disable account")}
-      />
+      {data.enabled ? (
+        <MenuButton
+          icon={UnavailableIcon}
+          label="Disable account"
+          sub="Not offered for new signals until you enable it"
+          onClick={() => {
+            setToggleError(null);
+            setConfirmToggle(true);
+          }}
+        />
+      ) : (
+        <MenuButton
+          icon={CheckmarkCircle02Icon}
+          label="Enable account"
+          sub="Offered for new signals again"
+          onClick={() => {
+            setToggleError(null);
+            setConfirmToggle(true);
+          }}
+        />
+      )}
       <MenuButton
         icon={Delete02Icon}
         label="Delete account"
         sub="Removes it from Trill and MetaApi. Its history stays."
         danger
-        onClick={() => notify("Delete account")}
+        onClick={() => {
+          setDeleteError(null);
+          setConfirmDelete(true);
+        }}
       />
     </Popover>
+    <ConfirmDialog
+      open={confirmDelete}
+      title={`Delete ${data.label}?`}
+      text="Trill removes it from MetaApi, so it stops costing anything, and no longer offers it for signals. Its history stays. You can connect it again later with its master password."
+      confirmLabel="Delete account"
+      busyLabel="Deleting…"
+      busy={deleting}
+      error={deleteError}
+      danger
+      onCancel={() => setConfirmDelete(false)}
+      onConfirm={remove}
+    />
+    <ConfirmDialog
+      open={confirmToggle}
+      title={data.enabled ? `Disable ${data.label}?` : `Enable ${data.label}?`}
+      text={
+        data.enabled
+          ? "New signals skip it until you enable it again. Orders already placed aren't touched."
+          : "New signals offer it again, with its current risk settings."
+      }
+      confirmLabel={data.enabled ? "Disable account" : "Enable account"}
+      busyLabel={data.enabled ? "Disabling…" : "Enabling…"}
+      busy={toggling}
+      error={toggleError}
+      onCancel={() => setConfirmToggle(false)}
+      onConfirm={toggle}
+    />
+    {renaming && <SettingEditor target={{ kind: "label" }} data={data} onClose={() => setRenaming(false)} />}
+    </>
+  );
+}
+
+/**
+ * A button inside a note on the overview: Try again on an offline account (starting it costs
+ * $0.08 plus running time, so only on the trader's click), Enable on a disabled one. On success
+ * the server refreshes the page, which drops or changes the note.
+ */
+function NoteAction({
+  label,
+  busyLabel,
+  run,
+}: {
+  label: string;
+  busyLabel: string;
+  run: () => Promise<{ ok: true } | { ok: false; message: string }>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function go() {
+    setBusy(true);
+    setError(null);
+    const result = await run().catch(() => UNREACHABLE);
+    if (!result.ok) setError(result.message);
+    setBusy(false);
+  }
+
+  return (
+    <>
+      <button type="button" className={s.noteAction} onClick={go} disabled={busy}>
+        {busy ? busyLabel : label}
+      </button>
+      {error && (
+        <p className={s.noteError} role="alert">
+          {error}
+        </p>
+      )}
+    </>
   );
 }
 
 export function AccountDetail({ data }: { data: AccountDetailData }) {
   const [tab, setTab] = useTab();
-  const notify = usePendingBackend();
+  const [editing, setEditing] = useState<EditTarget | null>(null);
 
   return (
     <div className={s.page}>
@@ -106,6 +233,7 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
         <span className={s.meta}>
           {data.meta}
           {data.isDemo && <DemoTag />}
+          {!data.enabled && <DisabledTag />}
         </span>
         <StatusPill status={data.status} small />
       </div>
@@ -135,9 +263,32 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
                 </div>
               ))}
             </dl>
+            {!data.enabled && (
+              <div className={`${s.idle} ${s.withAction}`}>
+                <p>Disabled. New signals skip this account.</p>
+                <NoteAction
+                  label="Enable"
+                  busyLabel="Enabling…"
+                  run={() => updateAccount(data.id, { field: "enabled", value: true })}
+                />
+              </div>
+            )}
             {data.idle && (
               <p className={s.idle}>Stopped to save cost. It starts again when you begin a signal.</p>
             )}
+            {data.statusNote && (
+              <div
+                className={[s.idle, data.statusNote.problem && s.problemNote, data.canRetry && s.withAction]
+                  .filter(Boolean)
+                  .join(" ")}
+              >
+                <p role="status">{data.statusNote.text}</p>
+                {data.canRetry && (
+                  <NoteAction label="Try again" busyLabel="Starting…" run={() => restartAccount(data.id)} />
+                )}
+              </div>
+            )}
+            {data.status === "connecting" && <ConnectionWatcher accountId={data.id} />}
             <dl className={s.limits}>
               <div className={s.limitRow}>
                 <dt>Open trades</dt>
@@ -186,13 +337,31 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
       {tab === "risk" && (
         <section className={s.narrow} aria-label="Risk">
           <ul className={s.listCard}>
-            {data.risk.map((row) => (
-              <li key={row.label}>
-                <button type="button" className={s.listRow} onClick={() => notify(`Editing ${row.label.toLowerCase()}`)}>
-                  <span className={s.listLabel}>{row.label}</span>
-                  <span className={s.listValue}>{row.value}</span>
-                  <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2} className={s.chevron} />
-                </button>
+            {data.risk.map(({ key, label, value, advice }) => (
+              <li key={label}>
+                {key ? (
+                  <button type="button" className={s.listRow} onClick={() => setEditing({ kind: key })}>
+                    <span className={s.listLabel}>
+                      {label}
+                      {/* Outside Trill's recommendation: allowed, and flagged so it isn't forgotten. */}
+                      {advice && (
+                        <span className={s.adviceText}>
+                          <span className={s.adviceDot} aria-hidden="true" />
+                          {advice}
+                        </span>
+                      )}
+                    </span>
+                    <span className={s.listValue}>{value}</span>
+                    <Icon icon={ArrowRight01Icon} size={16} strokeWidth={2} className={s.chevron} />
+                  </button>
+                ) : (
+                  // Drift tolerance is set per symbol class, and the classes come with the broker's
+                  // symbol list from MetaApi; until then every account uses the default.
+                  <div className={`${s.listRow} ${s.listRowStatic}`}>
+                    <span className={s.listLabel}>{label}</span>
+                    <span className={s.listValue}>{value}</span>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -203,12 +372,14 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
       {tab === "symbols" && (
         <section className={s.narrow} aria-label="Symbol map">
           {data.symbols.length === 0 ? (
-            <p className={s.emptyBox}>No symbols mapped yet. Trill uses each symbol&apos;s own name until you add one.</p>
+            <p className={s.emptyBox}>
+              No symbols mapped yet. Add each symbol you trade with this broker&apos;s name for it.
+            </p>
           ) : (
             <ul className={s.listCard}>
               {data.symbols.map((m) => (
                 <li key={m.ours}>
-                  <button type="button" className={`${s.listRow} ${s.mono}`} onClick={() => notify(`Editing the ${m.ours} mapping`)}>
+                  <button type="button" className={`${s.listRow} ${s.mono}`} onClick={() => setEditing({ kind: "mapping", ours: m.ours })}>
                     <span className={s.symbolOurs}>{m.ours}</span>
                     <Icon icon={ArrowRight02Icon} size={16} strokeWidth={2} className={s.chevron} />
                     <span className={s.symbolBroker}>
@@ -220,15 +391,15 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
               ))}
             </ul>
           )}
-          <button type="button" className={s.addButton} onClick={() => notify("Add mapping")}>
+          <button type="button" className={s.addButton} onClick={() => setEditing({ kind: "mapping", ours: null })}>
             <Icon icon={Add01Icon} size={16} strokeWidth={2.2} />
             Add mapping
           </button>
-          <p className={s.note}>
-            Trill suggests a match for each symbol. A signal on a symbol with no match skips this account.
-          </p>
+          <p className={s.note}>A signal on a symbol with no mapping skips this account.</p>
         </section>
       )}
+
+      {editing && <SettingEditor target={editing} data={data} onClose={() => setEditing(null)} />}
     </div>
   );
 }

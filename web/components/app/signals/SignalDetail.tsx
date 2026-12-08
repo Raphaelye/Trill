@@ -5,7 +5,10 @@ import { DirectionTag, OutcomeChip } from "@/components/app/bits";
 import { Icon } from "@/components/ui/Icon";
 import {
   ORDER_TYPE_LABEL,
+  canRetry,
   executionAction,
+  executionsStamp,
+  isInProgress,
   nonePlaced,
   outcomeNote,
   outcomeSummary,
@@ -19,6 +22,8 @@ import type { ExecutionView, SignalView } from "@/lib/app-data/types";
 import type { ExecutionStatus } from "@/lib/domain/executions";
 import type { PriceLevels } from "@/lib/domain/signals";
 import { formatLots, formatMoney, formatPrice, formatRatio, formatWhen } from "@/lib/format";
+import { RetryButton } from "./RetryButton";
+import { SignalWatcher } from "./SignalWatcher";
 import s from "./SignalDetail.module.css";
 
 const LEVELS: { key: keyof PriceLevels; label: string }[] = [
@@ -55,11 +60,13 @@ function orderLine(e: ExecutionView, entry: string, price: (v: number) => string
 
 /**
  * One signal and where its orders stand (design canvas, Results and PhoneSignal). After Execute
- * the trader lands here and the accounts fill in as the broker answers.
- * TODO(backend): subscribe to execution updates (PRD §11, server-sent events) while any order is
- * still on its way, and refresh this view as each one lands.
+ * the trader lands here and the accounts fill in as the broker answers: while any order is on its
+ * way, SignalWatcher re-renders the page as each one lands.
+ *
+ * `live` is a saved signal, whose failed orders retry for real; a sample's Retry says it isn't
+ * connected.
  */
-export function SignalDetail({ view, now }: { view: SignalView; now: Date }) {
+export function SignalDetail({ view, now, live = false }: { view: SignalView; now: Date; live?: boolean }) {
   const { signal, priceDigits } = view;
   const price = (v: number) => formatPrice(v, priceDigits);
   const orderType = signalOrderType(view);
@@ -71,6 +78,13 @@ export function SignalDetail({ view, now }: { view: SignalView; now: Date }) {
 
   return (
     <div className={s.page}>
+      {live && (
+        <SignalWatcher
+          signalId={signal.id}
+          stamp={executionsStamp(view.executions)}
+          inFlight={isInProgress(view.executions)}
+        />
+      )}
       <div className={s.intro}>
         <div className={s.summary}>
           <span className={s.summaryStart}>
@@ -124,7 +138,7 @@ export function SignalDetail({ view, now }: { view: SignalView; now: Date }) {
               </a>
             </>
           ) : (
-            <p className={s.noImage}>The chart image for this signal is no longer stored.</p>
+            <p className={s.noImage}>The chart image isn&apos;t stored with this signal.</p>
           )}
         </section>
 
@@ -173,11 +187,19 @@ export function SignalDetail({ view, now }: { view: SignalView; now: Date }) {
                         {e.message} {action && <span className={s.action}>{action}</span>}
                       </p>
                     )}
-                    {e.status === "failed" && (
-                      <PendingButton action="Retry" className={s.retry}>
-                        Retry on {e.accountLabel}
-                      </PendingButton>
-                    )}
+                    {canRetry(e) &&
+                      (live ? (
+                        <RetryButton
+                          executionId={e.id}
+                          accountLabel={e.accountLabel}
+                          className={s.retry}
+                          errorClassName={`${s.reason} ${s.problem}`}
+                        />
+                      ) : (
+                        <PendingButton action="Retry" className={s.retry}>
+                          Retry on {e.accountLabel}
+                        </PendingButton>
+                      ))}
                   </li>
                 );
               })}

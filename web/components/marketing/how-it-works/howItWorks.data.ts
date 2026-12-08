@@ -15,26 +15,39 @@
 
 export const COPY = {
   title: ["Draw it once.", "Trade it everywhere."],
+  lede: "Five steps from the trade you drew on TradingView to an order on every account, done in under a minute.",
+  /** The dial turns through these in order; the stop control lives in SIZING_STEP. */
   steps: [
     {
-      title: "Paste the chart you drew",
-      text: "Choose Long or Short, then paste your TradingView screenshot. Direction is always your call, never read from the picture.",
+      title: "Choose Long or Short",
+      text: "Open a new signal on the Long or Short tab. Direction is always your call, never read from the picture.",
+    },
+    {
+      title: "Paste your chart",
+      text: "Drop in the TradingView screenshot with the position tool drawn on it, or paste it straight from your clipboard.",
     },
     {
       title: "Trill reads your levels",
-      text: "Entry, stop loss and take profit come straight off the position tool, checked against your direction and open to edit.",
+      text: "Entry, stop loss and take profit come straight off the position box, checked against your direction and open to edit.",
     },
     {
       title: "Every account sizes its own trade",
-      text: "Each account applies its own risk and rounds down to its lot step. An account that can’t take the trade sits out and says why.",
+      text: "Each account applies its own risk and rounds down to its lot step. One that can’t take the trade sits out and says why.",
+    },
+    {
+      title: "Place them all",
+      text: "Confirm once and every account gets its own order, with stop loss and take profit attached. Each fill reports back live.",
     },
   ],
+  pasteHint: "Paste image",
+  pasteKeys: ["Ctrl", "V"],
   stopLabel: "Stop loss",
   skipped: "Skipped",
   skipReason: "Too small for 0.01 lots",
+  filled: "Filled",
   /** Visually hidden description of the decorative 3D scene. */
   srScene:
-    "Demo: the position box drawn on a TradingView chart of XAUUSD lifts off the screenshot. Trill reads a Short with entry 3,928.58, stop loss 3,947.56 and take profit 3,785.22, then sizes the trade for three accounts.",
+    "Demo: a TradingView chart of XAUUSD is pasted in as a Short, and the position box drawn on it lifts off the screenshot. Trill reads entry 3,928.58, stop loss 3,947.56 and take profit 3,785.22, sizes the trade for three accounts, and places it on the two that can take it.",
 } as const;
 
 /* ------------------------------------------------------------------ */
@@ -181,14 +194,14 @@ export interface Pose {
 export type Layout = "desktop" | "phone";
 
 /**
- * A: the screenshot, upright and turned toward the copy (step 1).
- * B: laid back like a table, the box lifted and its levels read (step 2).
- * C: pulled back and left, so the account cards can fan out beside it (step 3).
+ * A: the slab upright and turned toward the dial (steps 1 and 2: direction, then the paste).
+ * B: laid back like a table, the box lifted and its levels read (step 3).
+ * C: pulled back and left, so the account cards can fan out beside it (steps 4 and 5).
  * C is also the server-rendered frame and the reduced-motion composition.
  */
 export const POSES: Record<Layout, Record<"A" | "B" | "C", Pose>> = {
   desktop: {
-    A: { ax: 8, ay: 20, az: 0, cx: -10, cy: 10, cs: 1, lift: 0 },
+    A: { ax: 8, ay: -18, az: 0, cx: 10, cy: 10, cs: 1, lift: 0 },
     B: { ax: 52, ay: 0, az: -22, cx: 0, cy: 40, cs: 1, lift: 80 },
     C: { ax: 46, ay: 0, az: -20, cx: -124, cy: 50, cs: 0.86, lift: 80 },
   },
@@ -214,20 +227,24 @@ export const CARDS: Record<Layout, { origin: Point3; cards: readonly Point3[]; e
     // Just right of the box, so the cards rise clear of its SL and Entry pills.
     origin: { x: -80, y: 10, z: -40 },
     cards: [
-      { x: -46, y: -280, z: 60 },
-      { x: 44, y: -180, z: 45 },
-      { x: 134, y: -76, z: 30 },
+      { x: -46, y: -250, z: 60 },
+      { x: 44, y: -150, z: 45 },
+      { x: 134, y: -46, z: 30 },
     ],
-    execute: { x: 170, y: 40, z: 20 },
+    // Below the last card and clear of the slab's right edge.
+    execute: { x: 170, y: 60, z: 20 },
   },
   phone: {
     origin: { x: -74, y: -150, z: 100 },
+    // A column right of the slab, shallow so perspective doesn't swell the cards. The cards sit
+    // at their 12px text floor on every phone, so this column is a fixed size: it is set to fit
+    // the plate of a 360 × 740 screen with room to spare.
     cards: [
-      { x: 0, y: -62, z: 150 },
-      { x: 34, y: 48, z: 140 },
-      { x: 68, y: 158, z: 130 },
+      { x: 48, y: -143, z: 60 },
+      { x: 65, y: -29, z: 50 },
+      { x: 82, y: 88, z: 40 },
     ],
-    execute: { x: 44, y: 244, z: 120 },
+    execute: { x: 68, y: 175, z: 30 },
   },
 };
 
@@ -235,19 +252,37 @@ export const CARDS: Record<Layout, { origin: Point3; cards: readonly Point3[]; e
 /* Scroll timeline (fractions of the hold)                             */
 /* ------------------------------------------------------------------ */
 
+/** Index of the step that carries the live stop-loss control. */
+export const SIZING_STEP = 3;
+
+/**
+ * Each step holds still for a stretch of scroll, then the dial turns one notch while the scene
+ * moves to the next beat. `turns[n]` is the turn from step n + 1 to step n + 2.
+ */
 export const TIMELINE = {
-  /** Scroll length of the hold, in screens (the section is this + 1 screens tall). */
-  holdScreens: 3,
+  /** Scroll length of the hold, in screens (the track is this + 1 screens tall). */
+  holdScreens: 4.5,
   /** Scrub smoothing in seconds: a little weight, still tied to the scrollbar. */
   scrub: 0.6,
-  /** Active step by progress: step 1 below the first, step 3 from the second. */
-  stepAt: [0.24, 0.6],
-  toB: { at: 0.08, duration: 0.3 },
-  directionOut: 0.12,
-  liftShadow: { at: 0.16, duration: 0.2 },
-  pills: { at: 0.28, duration: 0.06, stagger: 0.03 },
-  rr: { in: 0.37, out: 0.58 },
-  toC: { at: 0.55, duration: 0.28 },
-  cards: { at: 0.62, stagger: 0.035, travel: 0.2, fade: 0.12 },
-  execute: 0.82,
+  turns: [
+    { at: 0.1, duration: 0.1 },
+    { at: 0.3, duration: 0.12 },
+    { at: 0.54, duration: 0.14 },
+    { at: 0.8, duration: 0.1 },
+  ],
+  /** Step 1 → 2: the screen wakes with the pasted chart. */
+  paste: { at: 0.11, duration: 0.07 },
+  hintOut: 0.1,
+  /** Step 2 → 3: the slab lies back, the box lifts and its levels are read. */
+  directionOut: 0.3,
+  toB: { at: 0.3, duration: 0.14 },
+  liftShadow: { at: 0.34, duration: 0.1 },
+  pills: { at: 0.4, duration: 0.05, stagger: 0.025 },
+  rr: { in: 0.47, out: 0.54 },
+  /** Step 3 → 4: the camera pulls back and the accounts fan out of the box. */
+  toC: { at: 0.54, duration: 0.16 },
+  cards: { at: 0.58, stagger: 0.03, travel: 0.16, fade: 0.1 },
+  /** Step 4 → 5: Execute, then every eligible account fills. */
+  execute: 0.8,
+  placed: { at: 0.86, duration: 0.04, stagger: 0.015 },
 } as const;

@@ -16,3 +16,6 @@ export function pageTitle(name: string): string {
 
 /** Brand mark (the T with two candles), trimmed. Intrinsic size of public/brand/mark.png. */
 export const BRAND_MARK = { src: "/brand/mark.png", width: 470, height: 333 } as const;
+
+/** The same mark with an ivory T, for dark grounds (the landing hero). Same size as BRAND_MARK. */
+export const BRAND_MARK_LIGHT = { src: "/brand/mark-light.png", width: 470, height: 333 } as const;

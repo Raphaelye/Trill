@@ -1,0 +1,158 @@
+/*
+ * Polished silver candles. A cylinder in chrome is a run of reflections across its width,
+ * so each body is one horizontal gradient (the brand's "darker silver gradient", PRD §20):
+ * a warm white key highlight on the left, the dark room in the middle, the gold light's
+ * reflection, a cyan rim on the unlit side. The top face catches the key light.
+ * The gradients are the material itself (PRD §20 silver gradient), so they carry taste-skill-ignore.
+ *
+ * Sizes are container units of the stage: x and widths in cqw, y and heights in cqh.
+ * Used by the landing hero and the auth pages (ChromeCandles.tsx).
+ */
+
+.stage {
+  --flip-ease: cubic-bezier(0.65, 0, 0.35, 1);
+  --rise-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --chrome: linear-gradient( /* taste-skill-ignore: polished silver material, PRD §20 */
+    90deg,
+    #14110e 0%,
+    #3f382f 4.5%,
+    #8d8276 11%,
+    #d9ccb9 18%,
+    #f4eadb 21.5%,
+    #cbbca6 26%,
+    #6b5f52 35%,
+    #2c261f 44%,
+    #1b1714 51%,
+    #3c2c1e 58%,
+    #a26a2c 65.5%,
+    #e7a955 70%,
+    #f6cd8a 72%,
+    #c38540 75%,
+    #4a3727 83%,
+    #1a1613 91%,
+    #1f3d46 95.5%,
+    #7fcbe0 98.2%,
+    #14110e 100%
+  );
+  --wick: linear-gradient(90deg, #14110e, #6f6457 20%, #f2e6d4 40%, #d29a4f 62%, #3b2f25 82%, #78c4d9 94%, #14110e); /* taste-skill-ignore: silver material */
+  position: absolute;
+  container-type: size;
+  pointer-events: none;
+}
+
+.candle {
+  position: absolute;
+  inset: 0;
+}
+
+.wick,
+.body {
+  position: absolute;
+  translate: 0 0;
+  transition: translate 1100ms var(--flip-ease) calc(var(--i) * 55ms);
+}
+
+.wick {
+  left: calc((var(--x) - 0.55) * 1cqw);
+  top: calc(var(--wick-top) * 1cqh);
+  width: 1.1cqw;
+  height: calc(var(--wick-h) * 1cqh);
+  border-radius: 1cqw;
+  background: var(--wick);
+}
+
+.body {
+  /* Half-height of the elliptical ends: the camera sits a little above the candles. */
+  --cap: calc(var(--w) * 0.11cqw);
+  left: calc((var(--x) - var(--w) / 2) * 1cqw);
+  top: calc(var(--body-top) * 1cqh);
+  width: calc(var(--w) * 1cqw);
+  height: calc(var(--body-h) * 1cqh);
+  border-radius: 50% / var(--cap);
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--chrome);
+}
+
+/* Flipped: every wick and body slides to its mirrored place. */
+.stage[data-flipped] .wick {
+  translate: 0 calc(var(--wick-dy) * 1cqh);
+}
+
+.stage[data-flipped] .body {
+  translate: 0 calc(var(--body-dy) * 1cqh);
+}
+
+/* The top face, lit from above left; kept darker than the sides so the candle never reads as a can. */
+.face {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: calc(var(--cap) * 2);
+  border-radius: 50%;
+  background: linear-gradient(102deg, #2a2520 0%, #6a5f52 28%, #c2b29b 48%, #9a7d58 68%, #2a241f 100%); /* taste-skill-ignore: silver material */
+}
+
+/* Where the upper wick enters the face. */
+.stub {
+  position: absolute;
+  z-index: 3;
+  left: calc(50% - 0.55cqw);
+  top: 0;
+  width: 1.1cqw;
+  height: var(--cap);
+  border-radius: 0 0 1cqw 1cqw;
+  background: var(--wick);
+}
+
+/* A hot specular line that drifts slowly across the cylinder, as if the light were moving. */
+.sheen {
+  position: absolute;
+  z-index: 1;
+  inset: 0 -40%;
+  background: linear-gradient( /* taste-skill-ignore: the moving specular on the silver */
+    90deg,
+    rgb(255 244 226 / 0) 44%,
+    rgb(255 244 226 / 0.35) 48.6%,
+    rgb(255 250 242 / 0.85) 50%,
+    rgb(255 244 226 / 0.35) 51.4%,
+    rgb(255 244 226 / 0) 56%
+  );
+  transform: translateX(-10%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Entrance: the candles rise into place, left to right. */
+  .candle {
+    animation: rise 1500ms var(--rise-ease) both;
+    animation-delay: calc(260ms + var(--i) * 90ms);
+  }
+
+  .sheen {
+    animation: sheen 11s ease-in-out infinite alternate;
+    animation-delay: calc(var(--i) * -1.9s);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wick,
+  .body {
+    transition: none;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(22cqh);
+  }
+}
+
+@keyframes sheen {
+  from {
+    transform: translateX(-13%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}

@@ -1,6 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
-import { CheckIcon, PencilIcon } from "@/components/marketing/hero-phone/icons";
+import { CheckIcon, FilledIcon, ImageIcon, PencilIcon } from "@/components/marketing/hero-phone/icons";
 import { LotRoller } from "./LotRoller";
 import s from "./HowItWorks.module.css";
 import {
@@ -63,8 +63,13 @@ export interface SceneProps {
 }
 
 /**
- * The 3D stage, built from real HTML in CSS 3D space. Server-rendered at its final pose (C);
- * howItWorks.motion.ts scrubs it from pose A to C with the scroll.
+ * The 3D stage in CSS 3D space. Server-rendered at its final pose (C); howItWorks.motion.ts
+ * scrubs it from pose A to C with the scroll.
+ *
+ * Two layers share this one camera. The chart slab and the position box are drawn here in CSS,
+ * and howItWorks.gl.ts redraws them in WebGL (lit glass, metal and acrylic) under this layer
+ * once it loads; the viewport's data-gl="on" then hides the CSS copies. The labels, cards and
+ * Execute pill are always this HTML, so their text stays crisp and the stop control stays live.
  */
 export function Scene({ stop, stopZone, rr, sizings, executeCount }: SceneProps) {
   const edited = stop !== TRADE.stopLoss;
@@ -132,6 +137,24 @@ export function Scene({ stop, stopZone, rr, sizings, executeCount }: SceneProps)
           </div>
 
           {/* Billboards: anchored to points on the chart, always facing the viewer. */}
+          <div className={`${s.bb} ${s.ui}`} style={vars({ x: 0, y: -40, z: 24 })}>
+            <div className={s.aC}>
+              <div className={`${s.pop} ${s.hintPop}`} data-hiw="hint">
+                <div className={s.hint}>
+                  <ImageIcon className={s.hintIcon} />
+                  <span>{COPY.pasteHint}</span>
+                  <span className={s.keys}>
+                    {COPY.pasteKeys.map((key) => (
+                      <kbd key={key} className={s.key}>
+                        {key}
+                      </kbd>
+                    ))}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className={`${s.bb} ${s.ui}`} style={vars({ x: direction.x, y: direction.y, z: direction.z })}>
             <div className={s.aBL}>
               <div className={`${s.pop} ${s.dirPop}`} data-hiw="direction">
@@ -201,8 +224,15 @@ export function Scene({ stop, stopZone, rr, sizings, executeCount }: SceneProps)
         <div className={`${s.cam} ${s.ui}`} data-hiw="execute" style={camVars(CARDS.desktop.execute, CARDS.phone.execute)}>
           <div className={s.aC}>
             <div className={`${s.pop} ${s.executePop}`} data-hiw="executePop">
+              {/* Execute and Placed share one cell and crossfade, so the pill never changes size. */}
               <div className={s.execute}>
-                Execute on {executeCount} account{executeCount === 1 ? "" : "s"}
+                <span className={s.executeLabel} data-hiw="executeLabel">
+                  Execute on {executeCount} account{executeCount === 1 ? "" : "s"}
+                </span>
+                <span className={s.placedLabel} data-hiw="placedLabel">
+                  <CheckIcon className={s.placedIcon} strokeWidth={2.6} />
+                  Placed on {executeCount} account{executeCount === 1 ? "" : "s"}
+                </span>
               </div>
             </div>
           </div>
@@ -225,8 +255,15 @@ function AccountCard({ sizing }: { sizing: Sizing }) {
           <div className={s.cardLots}>
             <LotRoller value={formatLots(lots)} /> lots
           </div>
-          <div className={s.cardMeta}>
-            Risk {formatRisk(account.riskBps)} · {formatCash(riskCents)}
+          {/* Risk, then Filled once the trade is placed (step 5); both in one cell. */}
+          <div className={s.cardMetaStates}>
+            <div className={`${s.cardMeta} ${s.cardRisk}`} data-hiw="cardRisk">
+              Risk {formatRisk(account.riskBps)} · {formatCash(riskCents)}
+            </div>
+            <div className={`${s.cardMeta} ${s.cardFilled}`} data-hiw="cardFilled">
+              <FilledIcon className={s.filledIcon} />
+              {COPY.filled}
+            </div>
           </div>
         </div>
         <div className={s.cardSkipped}>

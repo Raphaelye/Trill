@@ -1,27 +1,26 @@
-/* Sizes are in --k (1px at the 1440 × 1024 reference). */
+/* Long | Short on the hero's graphite ground: a raised track, ivory labels, the cyan indicator. */
 
 .row {
   display: flex;
   align-items: center;
-  gap: calc(14.5 * var(--k));
+  gap: 14px;
 }
 
 .label {
-  color: var(--trill-black);
-  font-size: calc(20 * var(--k));
-  line-height: calc(27 * var(--k));
+  color: var(--trill-ivory-soft);
+  font-size: 17px;
+  line-height: 24px;
 }
 
 .track {
-  --pad-y: calc(4 * var(--k));
-  --pad-x: calc(3 * var(--k));
-  --long: calc(94 * var(--k));
-  --short: calc(88 * var(--k));
+  --pad: 4px;
+  --long: 88px;
+  --short: 88px;
   position: relative;
   display: flex;
-  padding: var(--pad-y) var(--pad-x);
+  padding: var(--pad);
   border-radius: 999px;
-  background: var(--trill-white);
+  background: var(--trill-graphite-raised);
 }
 
 /* A full-size cyan layer clipped to the active option. Animating clip-path keeps the pill radius exact. */
@@ -30,26 +29,42 @@
   inset: 0;
   border-radius: inherit;
   background: var(--trill-cyan);
-  clip-path: inset(var(--pad-y) calc(var(--short) + var(--pad-x)) var(--pad-y) var(--pad-x) round calc(21 * var(--k)));
+  clip-path: inset(var(--pad) calc(var(--short) + var(--pad)) var(--pad) var(--pad) round 23px);
   /* Damped spring (stiffness 180, damping 20, ζ ≈ 0.75): ~3% overshoot, which stays inside
-     the 3px track padding so the indicator never pokes out of the white pill. */
+     the 4px track padding so the indicator never pokes out of the track. */
   transition: clip-path 550ms
     linear(0, 0.03, 0.106, 0.209, 0.323, 0.439, 0.549, 0.649, 0.737, 0.811, 0.872, 0.92, 0.958, 0.985, 1.005, 1.017, 1.025, 1.029, 1.03, 1.029, 1.026, 1.023, 1.02, 1.016, 1.013, 1.01, 1.008, 1.005, 1);
 }
 
 .track[data-active="short"] .indicator {
-  clip-path: inset(var(--pad-y) var(--pad-x) var(--pad-y) calc(var(--long) + var(--pad-x)) round calc(21 * var(--k)));
+  clip-path: inset(var(--pad) var(--pad) var(--pad) calc(var(--long) + var(--pad)) round 23px);
 }
 
 .option {
   position: relative;
-  height: calc(42 * var(--k));
+  height: 46px;
   border-radius: 999px;
-  color: var(--trill-ink);
-  font-size: calc(19 * var(--k));
-  line-height: calc(42 * var(--k));
+  color: var(--trill-ivory);
+  font-size: 17px;
+  font-weight: 450;
+  line-height: 46px;
   text-align: center;
+  /* Losing the press drops the cyan at once (the indicator is still underneath it). */
+  transition:
+    color 220ms ease-out,
+    background-color 0s;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* At rest the pressed option carries the cyan itself, so its label always sits on its own
+   colour; it takes it only once the sliding indicator has arrived underneath. */
+.option[aria-pressed="true"] {
+  background-color: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-weight: 500;
+  transition:
+    color 220ms ease-out,
+    background-color 0s linear 480ms;
 }
 
 .option[data-option="long"] {
@@ -61,18 +76,23 @@
 }
 
 .option:focus-visible {
-  outline: calc(2 * var(--k)) solid var(--trill-focus);
-  outline-offset: calc(2 * var(--k));
+  outline: 2px solid var(--trill-ivory);
+  outline-offset: 2px;
 }
 
 @media (hover: hover) {
   .option[aria-pressed="false"]:hover {
-    color: #2b6f84;
+    color: #fff;
   }
 }
 
+.option:active {
+  scale: 0.96;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .indicator {
+  .indicator,
+  .option[aria-pressed="true"] {
     transition: none;
   }
 }

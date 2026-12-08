@@ -12,6 +12,7 @@ import { ACCEPTED_IMAGES, imageProblem, sizeLabel } from "@/lib/chart-image";
 import { DIRECTION_LABEL, DIRECTIONS, type Direction } from "@/lib/domain/direction";
 import { ROUTES } from "@/lib/routes";
 import { setDraft } from "@/lib/signal-draft";
+import { startAccountsForSignal } from "@/lib/app-data/accountActions";
 import s from "./NewSignalPlate.module.css";
 
 interface Chosen {
@@ -141,6 +142,9 @@ export function NewSignalPlate({
                 className={s.primary}
                 onClick={() => {
                   setDraft(direction, chosen.file);
+                  // The signal has begun: idle accounts start now, so they're online by the time
+                  // the levels are checked (PRD §6.2). Not awaited; the screen watches them come up.
+                  void startAccountsForSignal().catch(() => undefined);
                   router.push(ROUTES.confirmSignal);
                 }}
               >

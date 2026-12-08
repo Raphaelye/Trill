@@ -23,6 +23,27 @@
   transition: padding var(--morph) var(--ease);
 }
 
+/*
+ * Dark tone: ivory over the landing's graphite hero (components/marketing/hero). At the top of
+ * the page the :has() rule applies before any script runs; once scrolled, StickyHeader's
+ * data-over-hero keeps it until the bar clears the hero. Every rule below falls back to the
+ * light tone when these are unset.
+ */
+:global(body:has([data-hero][data-tone="dark"])) .header:not([data-scrolled]),
+.header[data-scrolled][data-over-hero] {
+  --nav-ink: var(--trill-ivory);
+  --nav-hover: #ffffff;
+  --nav-glass: rgb(32 28 24 / 0.66);
+  --nav-glass-edge: rgb(255 255 255 / 0.07);
+  --nav-cta: var(--trill-ivory);
+  --nav-cta-hover: #f8f7f5;
+  --nav-cta-ink: var(--trill-graphite);
+  --nav-pill: rgb(244 239 230 / 0.1);
+  --nav-focus: var(--trill-ivory);
+  --nav-mark-dark: 0;
+  --nav-mark-light: 1;
+}
+
 .bar {
   position: relative;
   isolation: isolate;
@@ -46,15 +67,18 @@
   inset: 0;
   z-index: -1;
   border-radius: inherit;
-  background: rgb(255 255 255 / 0.52);
-  border: 1px solid rgb(255 255 255 / 0.7);
+  background: var(--nav-glass, rgb(255 255 255 / 0.52));
+  border: 1px solid var(--nav-glass-edge, rgb(255 255 255 / 0.7));
   box-shadow:
     0 12px 32px -12px rgb(11 26 32 / 0.22),
     0 1px 2px rgb(11 26 32 / 0.06);
   -webkit-backdrop-filter: blur(18px) saturate(1.6);
   backdrop-filter: blur(18px) saturate(1.6);
   opacity: 0;
-  transition: opacity 320ms ease-out;
+  transition:
+    opacity 320ms ease-out,
+    background-color 320ms ease-out,
+    border-color 320ms ease-out;
 }
 
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -94,10 +118,24 @@
   transform: translate(calc(20 * var(--k)), calc(5 * var(--k))) scale(0.84);
 }
 
-/* Mark only (assets/logo.png); the wordmark is live text. */
+/* Mark only (assets/logo.png); the wordmark is live text. The light mark sits on top. */
+.markSlot {
+  position: relative;
+  display: block;
+}
+
 .brandMark {
   height: var(--brand-h);
   width: auto;
+  opacity: var(--nav-mark-dark, 1);
+  transition: opacity 320ms ease-out;
+}
+
+.brandMark.brandMarkLight {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: var(--nav-mark-light, 0);
 }
 
 .brandName {
@@ -105,7 +143,8 @@
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
-  color: #091018; /* ink of the logo mark */
+  color: var(--nav-ink, #091018); /* ink of the logo mark */
+  transition: color 320ms ease-out;
 }
 
 .links {
@@ -128,7 +167,7 @@
   width: calc(var(--w, 0px) + 28 * var(--k));
   height: calc(38 * var(--k));
   border-radius: 999px;
-  background: rgb(11 26 32 / 0.07);
+  background: var(--nav-pill, rgb(11 26 32 / 0.07));
   transform: translate(calc(var(--x, 0px) - 14 * var(--k)), -50%);
   opacity: 0;
   pointer-events: none;
@@ -144,11 +183,11 @@
 .link,
 .cta {
   border-radius: 999px;
-  color: var(--trill-ink);
   white-space: nowrap;
 }
 
 .link {
+  color: var(--nav-ink, var(--trill-ink));
   font-size: calc(17 * var(--k));
   font-weight: 450;
   line-height: calc(27 * var(--k));
@@ -156,7 +195,7 @@
 }
 
 .link:hover {
-  color: #2b6f84;
+  color: var(--nav-hover, #2b6f84);
 }
 
 .link[aria-current] {
@@ -169,16 +208,18 @@
   justify-content: center;
   width: calc(150 * var(--k));
   height: calc(50 * var(--k));
-  background: var(--trill-cyan);
+  background: var(--nav-cta, var(--trill-cyan));
+  color: var(--nav-cta-ink, var(--trill-ink));
   font-size: calc(17 * var(--k));
   font-weight: 500;
   transition:
-    background-color 160ms ease-out,
+    background-color 220ms ease-out,
+    color 220ms ease-out,
     transform 160ms ease-out;
 }
 
 .cta:hover {
-  background: #3cc3e8;
+  background: var(--nav-cta-hover, #3cc3e8);
 }
 
 .cta:active {
@@ -188,7 +229,7 @@
 .link:focus-visible,
 .cta:focus-visible,
 .brand:focus-visible {
-  outline: calc(2 * var(--k)) solid var(--trill-focus);
+  outline: calc(2 * var(--k)) solid var(--nav-focus, var(--trill-focus));
   outline-offset: calc(3 * var(--k));
 }
 

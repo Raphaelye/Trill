@@ -24,6 +24,17 @@
   --trill-muted-on-silver: #50585d;
   --trill-focus: #0b1a20;
 
+  /* The landing hero's dark stage: warm graphite, ivory type, silver lit by gold light. */
+  --trill-graphite: #12100e;
+  --trill-graphite-raised: #26211c;
+  /* Where the hero's ground has warmed to at its bottom edge; How It Works fades on from here. */
+  --trill-graphite-dusk: #221c16;
+  /* A low-chroma bone, not a yellow cream: the warmth comes from the ground and the gold light. */
+  --trill-ivory: #efedea;
+  /* Secondary text on graphite (9:1). */
+  --trill-ivory-soft: #bdb3a5;
+  --trill-gold: #e9a54c;
+
   /* Controls (components/ui). */
   --trill-cyan-hover: #3cc3e8;
   --trill-cyan-ring: rgb(34 184 224 / 0.35);

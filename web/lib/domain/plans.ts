@@ -4,8 +4,8 @@
  * components/marketing/pricing/pricingConfig.ts.
  *
  * Paid plans are priced per connected account because MetaApi, the largest cost, bills per
- * account (PRD §16). Prices are provisional until the real MetaApi rate replaces the
- * placeholder in planEconomics.ts; run `npm run check:pricing` after changing anything here.
+ * account (PRD §16). MetaApi's rates are in planEconomics.ts; run `npm run check:pricing`
+ * after changing anything here or there.
  *
  * This file has no runtime imports, so scripts/check-plan-margins.mjs can load it with plain Node.
  */
@@ -44,8 +44,9 @@ export const DEFAULT_PLAN_ID: PlanId = "free";
 export const MONTHS_CHARGED_PER_YEAR = 10;
 
 /**
- * MetaApi bills at least 6 hours each time an account starts, so an on-demand account
- * stays up for that long after the user's last signal before it is stopped.
+ * Starting an account costs as much as running it for 6 hours (MetaApi's deployment fee), so an
+ * on-demand account stays up for that long after the user's last signal: a signal sooner than
+ * that is cheaper on the running account than on a fresh start.
  */
 export const IDLE_DISCONNECT_HOURS = 6;
 

@@ -98,6 +98,11 @@ export function DemoTag() {
   return <span className={s.demo}>Demo</span>;
 }
 
+/** The trader switched the account off: never offered for signals until switched back on. */
+export function DisabledTag() {
+  return <span className={s.demo}>Disabled</span>;
+}
+
 /** A thin bar at the true ratio. Decorative: the figures beside it carry the meaning. */
 export function Meter({ value, max, tone = "ink" }: { value: number; max: number; tone?: "ink" | "cyan" }) {
   const ratio = max > 0 ? Math.min(Math.max(value / max, 0), 1) : 0;

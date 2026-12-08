@@ -4,6 +4,7 @@ import { Add01Icon } from "@hugeicons/core-free-icons";
 import { ExecutionCard } from "@/components/app-shell/Execution";
 import { PageTitle } from "@/components/app-shell/PageHeader";
 import { AccountCard, AccountRows, IDLE_EXPLAINER } from "@/components/app/accounts/AccountViews";
+import { ConnectionWatcher } from "@/components/app/accounts/ConnectionWatcher";
 import { NewSignalPlate } from "@/components/app/signals/NewSignalPlate";
 import { SignalList, SignalTable } from "@/components/app/signals/SignalLists";
 import { Icon } from "@/components/ui/Icon";
@@ -40,6 +41,11 @@ export function AccountsBlock({ accounts }: { accounts: readonly AccountView[] }
       </div>
       {/* One line under the block rather than a note in the idle card, so the cards end level. */}
       {accounts.some((a) => a.account.status === "idle") && <p className={s.aside}>{IDLE_EXPLAINER}</p>}
+      {accounts
+        .filter((a) => a.account.status === "connecting")
+        .map((a) => (
+          <ConnectionWatcher key={a.account.id} accountId={a.account.id} />
+        ))}
     </>
   );
 }

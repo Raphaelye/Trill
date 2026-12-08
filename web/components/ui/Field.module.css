@@ -47,6 +47,23 @@
   font-size: 15px;
 }
 
+/* A value that needs changing: a thin stop-red line inside the pill, the message under it. */
+.input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1px var(--trill-stop); /* taste-skill-ignore */
+}
+
+.input[aria-invalid="true"]:focus {
+  box-shadow: /* taste-skill-ignore */
+    inset 0 0 0 1px var(--trill-stop),
+    0 0 0 3px var(--trill-cyan-ring);
+}
+
+.error {
+  color: var(--trill-stop-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
 .check {
   display: inline-flex;
   align-items: flex-start;
@@ -74,4 +91,29 @@
 .check a {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/*
+ * Allowed but unusual: a neutral box with a marker, so it reads as a heads-up, not as the red of
+ * a value that needs changing.
+ */
+.note {
+  position: relative;
+  padding: 10px 14px 10px 32px;
+  border-radius: 14px;
+  background: var(--trill-field);
+  color: var(--trill-ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.note::before {
+  content: "";
+  position: absolute;
+  top: 16px;
+  left: 14px;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--trill-stop);
 }

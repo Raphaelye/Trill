@@ -8,6 +8,9 @@
  */
 
 .root {
+  /* The screen's ground: a warm mid grey, darkened from #e5e5e5 so the screen doesn't glare
+     against the hero's graphite. The check badge's cut-out ring matches it. */
+  --screen-bg: #9a9895;
   position: relative;
   width: 100%;
   aspect-ratio: 424 / 884.5;
@@ -50,16 +53,17 @@
   height: calc(50 * var(--u));
   margin-left: calc(-170 * var(--u));
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(0 0 0 / 0.26), rgb(0 0 0 / 0));
+  background: radial-gradient(closest-side, rgb(0 0 0 / 0.55), rgb(0 0 0 / 0));
 }
 
+/* Polished warm silver, like the hero's candles: key light on the left edge, gold on the right. */
 .frame {
   position: absolute;
   inset: 0;
   border-radius: calc(68 * var(--u));
   background:
-    linear-gradient(180deg, rgb(255 255 255 / 0.18), rgb(255 255 255 / 0) 6%, rgb(0 0 0 / 0) 94%, rgb(255 255 255 / 0.08)),
-    linear-gradient(90deg, #7d7d7d 0%, #545454 1.1%, #474747 50%, #636363 98.8%, #7c7c7c 100%);
+    linear-gradient(180deg, rgb(255 248 236 / 0.4), rgb(255 248 236 / 0) 6%, rgb(0 0 0 / 0) 94%, rgb(255 248 236 / 0.16)),
+    linear-gradient(90deg, #5d554b 0%, #efe5d5 0.9%, #a89d8f 2.2%, #8a8073 50%, #c9965a 97.6%, #f0c98d 98.9%, #5d554b 100%);
   box-shadow:
     inset 0 0 0 calc(0.75 * var(--u)) rgb(255 255 255 / 0.2),
     0 calc(30 * var(--u)) calc(60 * var(--u)) calc(-22 * var(--u)) rgb(0 0 0 / 0.38),
@@ -80,7 +84,7 @@
   height: calc(var(--h) * var(--u));
   width: calc(3.5 * var(--u));
   border-radius: calc(2 * var(--u));
-  background: linear-gradient(90deg, #262626, #6a6a6a 50%, #2e2e2e);
+  background: linear-gradient(90deg, #4a433b, #d9cdbb 50%, #5a5047);
 }
 
 .sideLeft {
@@ -102,7 +106,7 @@
 
 .screen {
   border-radius: calc(55 * var(--u));
-  background: #e5e5e5;
+  background: var(--screen-bg);
   overflow: hidden;
   isolation: isolate;
 }
@@ -180,7 +184,7 @@
   align-items: center;
   gap: calc(5 * var(--u));
   border-radius: calc(14 * var(--u));
-  background: #fff;
+  background: #9a9999;
   color: var(--trill-ink);
   font-size: calc(13 * var(--u));
   font-weight: 500;
@@ -501,7 +505,8 @@
   align-items: center;
   padding-left: calc(13.5 * var(--u));
   border-radius: 999px;
-  background: #fff;
+  /* A light warm grey one step above --screen-bg, so the pills lift off the screen without glaring. */
+  background: #bcbab6;
   color: #000;
   font-size: calc(16.75 * var(--u));
   white-space: nowrap;
@@ -552,7 +557,7 @@
   border-radius: 50%;
   background: var(--trill-cyan);
   color: #fff;
-  box-shadow: 0 0 0 calc(2 * var(--u)) #e5e5e5;
+  box-shadow: 0 0 0 calc(2 * var(--u)) var(--screen-bg);
 }
 
 .pillBadge svg {
@@ -675,10 +680,11 @@
   overflow: hidden;
 }
 
+/* Idle Execute: one step below --screen-bg, as #cdd1d4 was below the old #e5e5e5. */
 .btnGray {
   position: absolute;
   inset: 0;
-  background: #cdd1d4;
+  background: #c0c1c1;
 }
 
 .btnCyan {
@@ -707,7 +713,7 @@
 }
 
 .btnLabelIdle {
-  color: #6f797e;
+  color: #5f686d;
 }
 
 .btnLabelReady {

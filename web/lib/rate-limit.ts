@@ -1,7 +1,8 @@
 /**
  * A sliding-window limit per key (PRD §12: rate limits on upload and execute endpoints).
  * In memory, so each server instance counts on its own and a restart forgets.
- * TODO(backend): move to Redis with the queue (PRD §11) so the limit holds across instances.
+ * TODO(backend): before running more than one instance, keep the counts in Postgres (where the
+ * order queue already is) or a shared store, so the limit holds across instances.
  */
 const hits = new Map<string, number[]>();
 

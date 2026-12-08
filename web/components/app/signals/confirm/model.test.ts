@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { tradableSymbols } from "@/lib/app-data/derive";
 import { buildSampleData, sampleDraft, sampleMarket, type DraftSample } from "@/lib/app-data/sample";
-import type { ConfirmData, ParseState } from "@/lib/app-data/types";
+import type { ConfirmData, LiveAccount, LiveMarket, ParseState } from "@/lib/app-data/types";
 import type { ParseResult } from "@/lib/domain/signals";
 import { buildModel, startValues, type ConfirmModel, type ModelInput } from "./model";
 
@@ -9,7 +10,8 @@ const NOW = new Date("2026-11-30T14:00:00Z");
 /** The app's own sample accounts: FTMO and Exness can trade, IC Markets is at 5/5, Pepperstone is idle. */
 function confirmData(kind: DraftSample | null = null): ConfirmData {
   const app = buildSampleData(NOW, "returning");
-  return { accounts: app.accounts, plan: app.plan, market: sampleMarket(kind) };
+  const market = sampleMarket(kind);
+  return { accounts: app.accounts, plan: app.plan, symbols: tradableSymbols(app.accounts, market), live: false, market };
 }
 
 const READ = sampleDraft("read").parse;
@@ -27,6 +29,7 @@ function model(overrides: Partial<ModelInput> = {}): ConfirmModel {
     orderChoice: "market",
     paused: false,
     accountMeta: () => "meta",
+    live: null,
     ...overrides,
   });
 }
@@ -255,5 +258,99 @@ describe("order type near the price (PRD §6.9, §20.3)", () => {
     expect(model({ data }).plan?.near).toBe(true);
     expect(model({ data, orderChoice: "market" }).orderType).toBe("market");
     expect(model({ data, orderChoice: "pending" }).orderType).toBe("sell_limit");
+  });
+});
+
+describe("live figures from the brokers (PRD §6.7, §7.1)", () => {
+  /** The sample accounts as the trader's own: no sample market, figures from each broker. */
+  function liveData(): ConfirmData {
+    const app = buildSampleData(NOW, "returning");
+    return { accounts: app.accounts, plan: app.plan, symbols: ["EURUSD", "XAUUSD"], live: true, market: {} };
+  }
+
+  const GOLD = sampleMarket(null).XAUUSD;
+  /** Exness quotes gold to 3 decimals, a tick of 0.001 worth $0.10 a lot. */
+  const EXNESS_GOLD = {
+    ...GOLD,
+    spec: { ...GOLD.spec, digits: 3, tickSize: 0.001, tickValue: 0.1 },
+    driftPoints: 1000,
+    tradable: true,
+  };
+
+  function account(overrides: Partial<LiveAccount> = {}): LiveAccount {
+    return {
+      reached: true,
+      connected: true,
+      investor: false,
+      tradeAllowed: true,
+      balance: 100_000,
+      openTrades: 0,
+      dailyLossPct: 0,
+      market: { ...GOLD, tradable: true },
+      ...overrides,
+    };
+  }
+
+  const reading = (accounts: Record<string, LiveAccount>): LiveMarket => ({ symbol: "XAUUSD", accounts });
+
+  it("checks each online account until its broker has answered", () => {
+    const m = model({ data: liveData(), live: null });
+    expect(row(m, "ftmo").chip.label).toBe("Checking…");
+    expect(m.market).toBeNull();
+    expect(m.blocked).toBe("Getting live prices from your accounts…");
+    expect(m.blockedProblem).toBe(false);
+    // An idle account isn't read: it starts for the signal instead.
+    expect(row(m, "pepperstone").preview.kind).toBe("starting");
+  });
+
+  it("sizes every account with its own broker's figures", () => {
+    const m = model({
+      data: liveData(),
+      live: reading({
+        ftmo: account({ balance: 50_000 }),
+        exness: account({ balance: 25_000, market: EXNESS_GOLD }),
+        icmarkets: account({ balance: 10_000, openTrades: 1 }),
+      }),
+    });
+    // 0.5% of 50,000 is $250 over a 1,898-tick stop at $1 a tick: 0.13 lots.
+    expect(row(m, "ftmo")).toMatchObject({ ready: true, lots: 0.13 });
+    // 1% of 25,000 is $250 over 18,980 ticks at $0.10: 0.13 lots, Exness's own tick.
+    expect(row(m, "exness")).toMatchObject({ ready: true, lots: 0.13 });
+    // The live open-trade count replaces the saved one (5/5 in the sample).
+    expect(row(m, "icmarkets").ready).toBe(true);
+    // Levels must fit every broker: the lowest precision wins.
+    expect(m.digits).toBe(2);
+    expect(m.blocked).toBe("Tick at least one ready account.");
+  });
+
+  it("skips what only the broker can tell: offline, read-only, closed market", () => {
+    const m = model({
+      data: liveData(),
+      live: reading({
+        ftmo: account({ connected: false }),
+        exness: account({ investor: true }),
+        icmarkets: account({ market: { ...GOLD, tradable: false } }),
+      }),
+    });
+    expect(row(m, "ftmo").preview).toMatchObject({ kind: "skip", code: "ACCOUNT_OFFLINE" });
+    expect(row(m, "exness").preview).toMatchObject({ kind: "skip", code: "INVESTOR_PASSWORD" });
+    expect(row(m, "icmarkets").preview).toMatchObject({ kind: "skip", code: "MARKET_CLOSED" });
+  });
+
+  it("treats an account the broker couldn't be asked about as offline", () => {
+    const m = model({ data: liveData(), live: reading({ ftmo: account({ reached: false }) }) });
+    expect(row(m, "ftmo").preview).toMatchObject({ kind: "skip", code: "ACCOUNT_OFFLINE" });
+  });
+
+  it("waits for started accounts when none can trade yet", () => {
+    const data = liveData();
+    data.accounts = data.accounts.filter((a) => a.account.id === "pepperstone");
+    const m = model({ data, live: reading({}) });
+    expect(m.blocked).toBe("Waiting for your accounts to come online. It usually takes about a minute.");
+  });
+
+  it("ignores a reading for another symbol", () => {
+    const m = model({ data: liveData(), live: { symbol: "EURUSD", accounts: { ftmo: account() } } });
+    expect(row(m, "ftmo").chip.label).toBe("Checking…");
   });
 });
