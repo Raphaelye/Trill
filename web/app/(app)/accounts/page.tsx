@@ -7,7 +7,7 @@ import { AccountsBlock } from "@/components/app/dashboard/Dashboard";
 import { MASTER_PASSWORD_EXPLAINER } from "@/components/app/dashboard/FirstRun";
 import s from "@/components/app/dashboard/Dashboard.module.css";
 import { Icon } from "@/components/ui/Icon";
-import { accountsSummary, limitLabel } from "@/lib/app-data/derive";
+import { accountsSummary, limitLabel, planLabel } from "@/lib/app-data/derive";
 import { getAppData } from "@/lib/app-data/queries";
 import { PLANS } from "@/lib/domain/plans";
 import { ROUTES } from "@/lib/routes";
@@ -17,8 +17,7 @@ export const metadata: Metadata = { title: "Accounts" };
 export default async function AccountsPage() {
   await auth.protect();
   const data = await getAppData();
-  const plan = PLANS[data.plan.planId];
-  const limit = plan.limits.accounts;
+  const limit = PLANS[data.plan.planId].limits.accounts;
 
   return (
     <>
@@ -46,12 +45,12 @@ export default async function AccountsPage() {
         </section>
       ) : (
         <section className={s.section} aria-label="Connected accounts">
-          <AccountsBlock accounts={data.accounts} />
+          <AccountsBlock accounts={data.accounts} plan={data.plan} />
         </section>
       )}
 
       <p className={s.aside}>
-        {plan.name} plan: {data.plan.accountsUsed} of {limitLabel(limit)} accounts.{" "}
+        {planLabel(data.plan.planId)}: {data.plan.accountsUsed} of {limitLabel(limit)} accounts.{" "}
         <Link href={ROUTES.settingsPlan} className={s.textLink}>
           Change plan
         </Link>

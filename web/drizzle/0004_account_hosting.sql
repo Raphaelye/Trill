@@ -1,0 +1,2 @@
+ALTER TABLE "trading_accounts" ADD COLUMN "start_failures" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "users" ADD COLUMN "last_active_at" timestamp with time zone DEFAULT now() NOT NULL;

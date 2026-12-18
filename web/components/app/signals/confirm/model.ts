@@ -1,4 +1,4 @@
-import { ORDER_TYPE_LABEL, signalPeriodWords } from "@/lib/app-data/derive";
+import { ORDER_TYPE_LABEL, TRIAL_ENDED, signalsUsedUp } from "@/lib/app-data/derive";
 import type { AccountView, ConfirmData, LiveMarket, MarketView, ParseState } from "@/lib/app-data/types";
 import type { Direction } from "@/lib/domain/direction";
 import type { OrderType } from "@/lib/domain/executions";
@@ -269,7 +269,7 @@ export function buildModel(input: ModelInput): ConfirmModel {
       chip = { label: "Not ready", tone: "neutral" };
       note =
         view.account.status === "idle"
-          ? { text: "Starting for this signal. It was idle to save cost.", action: "Usually ready within a minute." }
+          ? { text: "Starting for this signal. It was idle to save cost.", action: "This can take 10 minutes or more." }
           : { text: "Still connecting.", action: "You can tick it once it's online." };
     } else if (preview.kind === "skip") {
       chip = { label: "Skipped", tone: "neutral" };
@@ -298,12 +298,12 @@ export function buildModel(input: ModelInput): ConfirmModel {
   const currency = picked[0]?.view.currency ?? data.accounts[0]?.currency ?? "USD";
 
   // The plan's allowance (PRD §20.5); the server refuses past it too.
-  const userPlan = PLANS[data.plan.planId];
-  const allowance = userPlan.limits.signals;
+  const allowance = PLANS[data.plan.planId].limits.signals;
   const usedUp = allowance !== "unlimited" && data.plan.signalsUsed >= allowance;
 
   const reasons: [boolean, string, boolean][] = [
-    [usedUp, `You've used all ${allowance} signals ${signalPeriodWords(data.plan)} on ${userPlan.name}. Upgrade to send more.`, true],
+    [data.plan.trial?.status === "ended", TRIAL_ENDED, true],
+    [usedUp, signalsUsedUp(data.plan.planId), true],
     [reading, "Waiting for Trill to read the chart.", false],
     [fieldError, "Fix the marked fields to continue.", true],
     [!candidate, "Enter the symbol, Entry, SL and TP to continue.", false],
@@ -312,7 +312,8 @@ export function buildModel(input: ModelInput): ConfirmModel {
     [
       // Live only: a sample idle account never comes online.
       data.live && readyIds.length === 0 && rows.some((r) => r.preview.kind === "starting"),
-      "Waiting for your accounts to come online. It usually takes about a minute.",
+      // MetaApi took 605 s to start an account on 2026-12-08, and another start never came up in 30 min.
+      "Waiting for your accounts to come online. This can take 10 minutes or more.",
       false,
     ],
     [readyIds.length === 0, "No account can take this signal. The reasons are under each account.", true],

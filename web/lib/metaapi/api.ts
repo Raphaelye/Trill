@@ -8,7 +8,8 @@ import { addStage, type AddStage, type MetaApiConnection, type MetaApiErrorBody,
  * ./trading.ts, on the same request helper. Docs: https://metaapi.cloud/docs/provisioning/
  *
  * Costs (PRD §16): adding an account $2.13 once, $0.08 every start, $0.013 an hour running.
- * Reads cost nothing. Broker passwords pass through `createAccount` and are never logged.
+ * Reads cost nothing. Broker passwords pass through `createAccount` and
+ * `updatePassword`, and are never logged.
  */
 
 const PROVISIONING = "https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai";
@@ -159,15 +160,56 @@ export async function readAccount(id: string): Promise<AccountState | null> {
   const result = await request(`${PROVISIONING}/users/current/accounts/${encodeURIComponent(id)}`);
   if (result.status === 404) return null;
   if (result.status !== 200) fail(result);
-  const body = result.body as { state?: MetaApiState; connectionStatus?: MetaApiConnection; region?: string };
+  return toAccountState(result.body as RawAccount);
+}
+
+interface RawAccount {
+  _id?: string;
+  state?: MetaApiState;
+  connectionStatus?: MetaApiConnection;
+  region?: string;
+}
+
+function toAccountState(raw: RawAccount): AccountState {
   return {
-    state: body.state ?? "CREATED",
-    connectionStatus: body.connectionStatus ?? "DISCONNECTED",
-    region: body.region ?? null,
+    state: raw.state ?? "CREATED",
+    connectionStatus: raw.connectionStatus ?? "DISCONNECTED",
+    region: raw.region ?? null,
   };
 }
 
-async function accountCommand(id: string, command: "deploy" | "undeploy"): Promise<void> {
+/** The most accounts MetaApi lists in one answer. */
+const LIST_PAGE = 1000;
+
+/** Every account Trill has on MetaApi, by MetaApi ID: one free request per thousand accounts. */
+export async function listAccountStates(): Promise<Map<string, AccountState>> {
+  const states = new Map<string, AccountState>();
+  for (let offset = 0; ; offset += LIST_PAGE) {
+    const query = new URLSearchParams({ limit: String(LIST_PAGE), offset: String(offset) });
+    const result = await request(`${PROVISIONING}/users/current/accounts?${query}`);
+    if (result.status !== 200 || !Array.isArray(result.body)) fail(result);
+    const page = result.body as RawAccount[];
+    for (const raw of page) if (typeof raw._id === "string") states.set(raw._id, toAccountState(raw));
+    if (page.length < LIST_PAGE) return states;
+  }
+}
+
+/**
+ * Gives MetaApi the account's new password. It can refuse one the broker doesn't accept (E_AUTH),
+ * and otherwise uses it from the account's next start, so start it again afterwards. MetaApi wants
+ * the name and server with it. The magic number goes along because its docs don't say whether a
+ * field left out is kept.
+ */
+export async function updatePassword(id: string, account: Pick<NewAccount, "name" | "server" | "password">): Promise<void> {
+  const result = await request(`${PROVISIONING}/users/current/accounts/${encodeURIComponent(id)}`, {
+    method: "PUT",
+    timeoutMs: CREATE_TIMEOUT_MS,
+    body: { name: account.name, server: account.server, password: account.password, magic: TRILL_MAGIC },
+  });
+  if (result.status !== 204 && result.status !== 200) fail(result);
+}
+
+async function accountCommand(id: string, command: "deploy" | "undeploy" | "redeploy"): Promise<void> {
   const result = await request(`${PROVISIONING}/users/current/accounts/${encodeURIComponent(id)}/${command}`, {
     method: "POST",
   });
@@ -177,6 +219,11 @@ async function accountCommand(id: string, command: "deploy" | "undeploy"): Promi
 /** Starts the account ($0.08, then hourly). Ignored by MetaApi when it is already running. */
 export function deployAccount(id: string): Promise<void> {
   return accountCommand(id, "deploy");
+}
+
+/** Stops a running account and starts it again at once: the price of one start. */
+export function redeployAccount(id: string): Promise<void> {
+  return accountCommand(id, "redeploy");
 }
 
 /** Stops the account; MetaApi then bills only the small idle rate. */

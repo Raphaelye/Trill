@@ -143,7 +143,7 @@ async function run(j: ClaimedJob, ctx: JobContext | null, script: Script = {}, o
 describe("processJob", () => {
   it("re-checks, writes sentAt with the run-time figures, sends, and records the order", async () => {
     const { writes, calls } = await run(job(), context());
-    expect(writes.sent).toEqual([{ brokerSymbol: "XAUUSD", lotSize: 0.26, riskAmount: expect.closeTo(493.48, 6) }]);
+    expect(writes.sent).toEqual([{ brokerSymbol: "XAUUSD", lotSize: 0.26, riskAmount: expect.closeTo(493.48, 6), balanceAtSend: 100_000 }]);
     expect(calls.placed).toHaveLength(1);
     expect(calls.placed[0]).toMatchObject({ type: "sell_limit", volume: 0.26, openPrice: 3928.58, clientId: "t0123456789abcde" });
     expect(writes.finished).toEqual([expect.objectContaining({ kind: "finish", status: "placed", brokerOrderId: "481" })]);

@@ -25,11 +25,21 @@ export type MetaApiConnection = "CONNECTED" | "DISCONNECTED" | "DISCONNECTED_FRO
 /**
  * How long a started account may take to reach its broker before Trill stops it. MetaApi bills
  * every hour it runs, and its terminal keeps retrying a login that can't succeed.
+ *
+ * Raised from 5 to 30 minutes on 2026-12-08, after two starts sat DISCONNECTED for the full 5: the
+ * next one connected after 605 s (10 min), still DISCONNECTED, never DISCONNECTED_FROM_BROKER, until
+ * then. Keep `account_connected`'s secondsToConnect (server log) in view before lowering it.
  */
-export const CONNECT_TIMEOUT_MS = 5 * 60_000;
+export const CONNECT_TIMEOUT_MIN = 30;
+export const CONNECT_TIMEOUT_MS = CONNECT_TIMEOUT_MIN * 60_000;
 
-/** Right after Trill starts an account, MetaApi may still report it stopped for a moment. */
+/**
+ * Right after Trill starts an account, MetaApi may still report the run before: connected, when a
+ * running account was restarted with a new password. A real start has never taken under 77 s.
+ */
 export const START_GRACE_MS = 30_000;
+/** A restarted account goes down first, and one started just after a stop finishes stopping first. */
+export const STOP_FIRST_MS = 3 * 60_000;
 
 export interface StatusInput {
   state: MetaApiState;
@@ -56,7 +66,15 @@ export interface StatusDecision {
  * again) for every reason but `gone`.
  */
 export const REASON = {
-  timedOut: "MetaApi couldn't reach your broker within 5 minutes, so Trill stopped trying.",
+  /** MetaApi's terminal ran but never reached the broker (DISCONNECTED_FROM_BROKER). */
+  timedOut: `MetaApi couldn't reach your broker within ${CONNECT_TIMEOUT_MIN} minutes, so Trill stopped trying.`,
+  /**
+   * Still DISCONNECTED: MetaApi's API server, its terminal, or the terminal's first login and
+   * validation at the broker hasn't finished (MetaApi support, 2026-12-08: all of that reads as
+   * DISCONNECTED). A start normally sits here a while: 605 s on the Exness trial server, 2026-12-08,
+   * and another start never left it in 30 minutes. The message stays neutral about which step hung.
+   */
+  notStarted: `MetaApi didn't get this account running within ${CONNECT_TIMEOUT_MIN} minutes, so Trill stopped it. Try again in a few minutes.`,
   lostBroker: "MetaApi lost the connection to your broker and keeps retrying. Orders wait until it's back.",
   deployFailed: "MetaApi couldn't start this account.",
   stopped: "MetaApi stopped this account before Trill could use it.",
@@ -82,6 +100,8 @@ export function decideStatus(input: StatusInput): StatusDecision {
       // to "connecting" itself when it starts an account again.
       if (current.status === "idle") return keep;
       if (state === "DEPLOYED" && connectionStatus === "CONNECTED") {
+        const sinceStart = now.getTime() - (current.deployedAt?.getTime() ?? 0);
+        if (current.status === "connecting" && sinceStart < START_GRACE_MS) return keep;
         return { status: "online", reason: null, justConnected: !connectedSinceDeploy(current), undeploy: false };
       }
       if (connectedSinceDeploy(current)) {
@@ -89,7 +109,8 @@ export function decideStatus(input: StatusInput): StatusDecision {
       }
       const startedAt = current.deployedAt?.getTime() ?? now.getTime();
       if (now.getTime() - startedAt > CONNECT_TIMEOUT_MS) {
-        return { status: "offline", reason: REASON.timedOut, justConnected: false, undeploy: true };
+        const reason = connectionStatus === "DISCONNECTED_FROM_BROKER" ? REASON.timedOut : REASON.notStarted;
+        return { status: "offline", reason, justConnected: false, undeploy: true };
       }
       return { status: "connecting", reason: null, justConnected: false, undeploy: false };
     }
@@ -100,9 +121,9 @@ export function decideStatus(input: StatusInput): StatusDecision {
     case "UNDEPLOYED": {
       // Trill stopped it: to save cost (idle) or because it couldn't connect (offline, kept).
       if (current.status === "idle" || current.status === "offline" || current.status === "auth_failed") return keep;
-      // Trill has just started it and MetaApi hasn't caught up.
+      // Trill has just started it and MetaApi hasn't caught up, or is stopping it first.
       const startedAt = current.deployedAt?.getTime() ?? 0;
-      if (current.status === "connecting" && now.getTime() - startedAt < START_GRACE_MS) return keep;
+      if (current.status === "connecting" && now.getTime() - startedAt < STOP_FIRST_MS) return keep;
       // Connecting or online, and Trill didn't stop it: MetaApi did, for example when the MetaApi
       // balance ran out.
       return { status: "offline", reason: REASON.stopped, justConnected: false, undeploy: false };
@@ -184,6 +205,20 @@ function failure(message: string, field: ConnectField | null, permanent: boolean
   return { message, field, permanent, suggestions };
 }
 
+/** The same for a new password on an account MetaApi already has, where only the password is typed. */
+export function passwordFailure(httpStatus: number, body: MetaApiErrorBody | null, retryAfterSec: number | null): ConnectFailure {
+  if (errorCode(body) === "E_AUTH") {
+    return failure(
+      "Your broker didn't accept this password. Check that it works in MetaTrader, and use the master password, not the investor one.",
+      "password",
+      true,
+    );
+  }
+  const other = connectFailure(httpStatus, body, retryAfterSec);
+  // There is no login or server field to put it under.
+  return other.field === "password" ? other : { ...other, field: null };
+}
+
 /** What to tell the trader when MetaApi refuses to add an account. */
 export function connectFailure(httpStatus: number, body: MetaApiErrorBody | null, retryAfterSec: number | null): ConnectFailure {
   switch (errorCode(body)) {
@@ -225,6 +260,7 @@ export function connectFailure(httpStatus: number, body: MetaApiErrorBody | null
     case "E_RESOURCE_SLOTS":
       return failure("This account needs more MetaApi capacity than Trill provides. Contact support.", null, true);
   }
+  if (httpStatus === 202) return failure("MetaApi is still checking this login. Try again in a minute.", null, false);
   if (httpStatus === 429) {
     const minutes = Math.max(1, Math.ceil((retryAfterSec ?? 60) / 60));
     return failure(`Too many attempts. Try again in ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`, null, false);

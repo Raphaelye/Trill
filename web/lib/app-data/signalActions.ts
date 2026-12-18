@@ -20,12 +20,13 @@ import { anyDue } from "@/lib/execution/store";
 import { takeToken } from "@/lib/rate-limit";
 import { toAccountView } from "./accounts";
 import type { ActionResult } from "./actions";
-import { executionsStamp, isInProgress, signalPeriodStart, signalPeriodWords } from "./derive";
+import { TRIAL_ENDED, executionsStamp, isInProgress, signalPeriodStart, signalsUsedUp } from "./derive";
 import { readLive } from "./live";
 import { clientIp } from "./requestInfo";
 import { parseExecuteInput } from "./signalInput";
 import { isUuid, signalView, signalsSince } from "./signals";
 import { showChange } from "./showChange";
+import { trialEnded } from "./trial";
 import { ensureUser } from "./users";
 
 /**
@@ -112,14 +113,10 @@ export async function executeSignal(raw: unknown): Promise<ActionResult<{ signal
     if (user.executionPaused) return fail("Execution is paused. Resume it to execute.");
 
     const now = new Date();
-    const plan = PLANS[user.plan];
-    const limit = plan.limits.signals;
-    if (limit !== "unlimited") {
-      const used = await signalsSince(userId, signalPeriodStart(plan.limits.signalPeriod, now));
-      if (used >= limit) {
-        const period = signalPeriodWords({ planId: user.plan, signalsUsed: used, accountsUsed: 0 });
-        return fail(`You've used all ${limit} signals ${period} on ${plan.name}. Upgrade to send more.`);
-      }
+    if (trialEnded(user, now)) return fail(TRIAL_ENDED);
+    const { signals: limit, signalPeriod } = PLANS[user.plan].limits;
+    if (limit !== "unlimited" && (await signalsSince(userId, signalPeriodStart(signalPeriod, now))) >= limit) {
+      return fail(signalsUsedUp(user.plan));
     }
 
     const { direction, symbol, levels } = input;
@@ -283,7 +280,11 @@ export async function retryExecution(executionId: unknown): Promise<ActionResult
 
   try {
     const [row] = await db()
-      .select({ execution: schema.executions, paused: schema.users.executionPaused })
+      .select({
+        execution: schema.executions,
+        paused: schema.users.executionPaused,
+        user: { plan: schema.users.plan, trialStartedAt: schema.users.trialStartedAt },
+      })
       .from(schema.executions)
       .innerJoin(schema.signals, eq(schema.signals.id, schema.executions.signalId))
       .innerJoin(schema.users, eq(schema.users.id, schema.signals.userId))
@@ -295,6 +296,7 @@ export async function retryExecution(executionId: unknown): Promise<ActionResult
       return fail("This order can't be retried.");
     }
     if (row.paused) return fail("Execution is paused. Resume it to retry.");
+    if (trialEnded(row.user, new Date())) return fail(TRIAL_ENDED);
 
     const now = new Date();
     const database = db();

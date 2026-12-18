@@ -4,15 +4,37 @@ import {
   accountBalance,
   atOpenTradeLimit,
   dailyLossLimitPct,
+  trialKeptLine,
 } from "@/lib/app-data/derive";
-import type { AccountView } from "@/lib/app-data/types";
+import type { AccountView, PlanUsage } from "@/lib/app-data/types";
+import { PLANS, type AccountConnection } from "@/lib/domain/plans";
 import { formatMoney, formatPercent } from "@/lib/format";
 import { accountHref } from "@/lib/routes";
 import s from "./AccountViews.module.css";
 
 export const PLATFORM_LABEL = { mt4: "MT4", mt5: "MT5" } as const;
 
-export const IDLE_EXPLAINER = "Idle accounts are stopped to save cost and start again when you begin a signal.";
+/** Why an account is idle and when it runs again, by its plan's hours (lib/domain/hosting.ts). */
+const IDLE: Record<AccountConnection, { why: string; again: string }> = {
+  "trading-week": { why: "while markets are closed", again: "an hour before they open on Sunday, or when you begin a signal" },
+  "always-on": { why: "for now", again: "by itself within a few minutes" },
+};
+
+/** On an idle account's own page. */
+export function idleNote(plan: PlanUsage): string {
+  const kept = trialKeptLine(plan);
+  if (kept) return `Disconnected because your free trial has ended. Orders already at your broker stay there. ${kept}`;
+  const { connection } = PLANS[plan.planId];
+  return `Stopped ${IDLE[connection].why}. It starts again ${IDLE[connection].again}.`;
+}
+
+/** Under a list with idle accounts in it. */
+export function idleExplainer(plan: PlanUsage): string {
+  const kept = trialKeptLine(plan);
+  if (kept) return `Your account is disconnected because your free trial has ended. ${kept}`;
+  const { connection } = PLANS[plan.planId];
+  return `Idle accounts are stopped ${IDLE[connection].why}. They start again ${IDLE[connection].again.replace("by itself", "by themselves")}.`;
+}
 
 /** The figures under an account's name: "MT5 · 0.5% risk". The name itself says which account. */
 export function accountMeta(account: AccountView["account"]): string {

@@ -4,6 +4,7 @@ import { connection } from "next/server";
 import { hasDatabase } from "@/lib/db";
 import { accountRows, isAccountId, toAccountView } from "./accounts";
 import { PLANS } from "@/lib/domain/plans";
+import { trialState } from "@/lib/domain/trial";
 import { signalViews, signalView } from "./signals";
 import { ensureUser } from "./users";
 import {
@@ -16,6 +17,9 @@ import {
   type SampleScenario,
 } from "./sample";
 import { signalPeriodStart, tradableSymbols } from "./derive";
+import type { JournalData } from "./journal";
+import { journalTrades } from "./journalData";
+import { sampleJournalTrades, type JournalSample } from "./journalSample";
 import type { AccountView, AppData, ConfirmData, SignalView } from "./types";
 
 /**
@@ -50,7 +54,12 @@ export async function getAppData(sample: SampleScenario | null = null): Promise<
     now,
     accounts,
     signals,
-    plan: { planId: user.plan, signalsUsed, accountsUsed: accounts.length },
+    plan: {
+      planId: user.plan,
+      signalsUsed,
+      accountsUsed: accounts.length,
+      trial: trialState(user.plan, user.trialStartedAt, now),
+    },
   };
 }
 
@@ -86,6 +95,37 @@ export async function getSignal(
   if (!userId) return null;
   const view = await signalView(userId, signalId);
   return view ? { now: new Date(), view, live: true } : null;
+}
+
+/**
+ * Trade analytics (Premium, History › Analytics): the trader's closed and open trades, with the
+ * app data around them for the plan and the account names. `live` is false for a `?sample=`
+ * journal, or with no database, whose notes stay in the page.
+ *
+ * The trades are read at request time, after getAppData's private cache: a note saved a moment
+ * ago, or a trade that has just closed, must show. Dates are shown in the server's time zone,
+ * on the server and in the browser alike, as everywhere else in the app.
+ */
+export async function getJournal(
+  sample: JournalSample | null,
+): Promise<{ data: AppData; journal: JournalData; live: boolean }> {
+  const data = await getAppData(sample ? "returning" : null);
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const accounts = data.accounts.map((a) => ({
+    id: a.account.id,
+    label: a.account.label,
+    isDemo: a.isDemo,
+    riskPct: a.account.risk.riskPct,
+  }));
+  if (sample || !hasDatabase()) {
+    const trades = sampleJournalTrades(data.now, sample ?? "busy");
+    return { data, journal: { now: data.now.toISOString(), timeZone, accounts, trades }, live: false };
+  }
+  await connection();
+  const { userId } = await auth();
+  const now = new Date();
+  const trades = userId ? await journalTrades(userId, now) : [];
+  return { data, journal: { now: now.toISOString(), timeZone, accounts, trades }, live: true };
 }
 
 /**
@@ -151,10 +191,10 @@ export function getMarketSymbols(accounts: readonly AccountView[]): string[] {
   return tradableSymbols(accounts);
 }
 
-/** `?sample=new` previews a first visit, any other `?sample=` the full sample data. */
+/** `?sample=new` previews a first visit, `trial` and `ended` a free trial, any other the full sample data. */
 export function scenarioFrom(param: string | string[] | undefined): SampleScenario | null {
   if (param === undefined) return null;
-  return param === "new" ? "new" : "returning";
+  return param === "new" || param === "trial" || param === "ended" ? param : "returning";
 }
 
 /** `?sample=read` (and the other draft samples) on the confirmation screen. */

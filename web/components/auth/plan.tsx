@@ -1,4 +1,5 @@
 import { DEFAULT_PLAN_ID, PLANS, isPlanId, type PlanId } from "@/lib/domain/plans";
+import { TRIAL_DAYS } from "@/lib/domain/trial";
 import { BRAND_NAME } from "@/lib/brand";
 import { authHref } from "@/lib/routes";
 import { AuthIntro, AuthSwitch } from "./AuthShell";
@@ -12,30 +13,26 @@ async function readPlan(searchParams: AuthSearchParams): Promise<PlanId | undefi
 }
 
 /**
- * Sign-up intro naming the plan: the one picked on the pricing section (?plan=pro), or the
- * Free plan when none was picked (nav "Get started", pricing's closing CTA). Reading search
- * params is request-time data, so pages render this inside <Suspense> with SignupIntro as fallback.
+ * Sign-up intro: everyone starts on the free trial, whichever plan they picked on the pricing
+ * section (?plan=pro). Reading search params is request-time data, so pages render this inside
+ * <Suspense> with SignupIntro as fallback.
  */
 export async function SignupIntroWithPlan({ searchParams }: { searchParams: AuthSearchParams }) {
   const planId = await readPlan(searchParams);
-  return <SignupIntro plan={planId ? { id: planId, picked: true } : { id: DEFAULT_PLAN_ID, picked: false }} />;
+  return <SignupIntro picked={planId === DEFAULT_PLAN_ID ? undefined : planId} />;
 }
 
-/** Without `plan` (the prerendered fallback) it leaves the plan out rather than guess. */
-export function SignupIntro({ plan }: { plan?: { id: PlanId; picked: boolean } }) {
-  const name = plan ? PLANS[plan.id].name : null;
+/** `picked` is a paid plan; without one (also the prerendered fallback) only the trial is named. */
+export function SignupIntro({ picked }: { picked?: PlanId }) {
   return (
     <AuthIntro>
-      {name && plan?.picked ? (
+      {picked && (
         <>
-          You picked the <strong>{name}</strong> plan.{" "}
+          You picked <strong>{PLANS[picked].name}</strong>.{" "}
         </>
-      ) : name ? (
-        <>
-          You&apos;re starting on the <strong>{name}</strong> plan.{" "}
-        </>
-      ) : null}
-      Connect your MT4 or MT5 accounts after this step.
+      )}
+      You start with a <strong>{TRIAL_DAYS}-day free trial</strong>, no card needed. Connect your MT4 or MT5 account
+      after this step.
     </AuthIntro>
   );
 }

@@ -18,6 +18,8 @@ export const ROUTES = {
   /** Step two of a new signal: check the levels, pick accounts, execute. */
   confirmSignal: "/signals/new/confirm",
   history: "/history",
+  /** History's second view: trade analytics, the trader's journal (Premium). */
+  historyAnalytics: "/history/analytics",
   settings: "/settings",
   settingsProfile: "/settings/profile",
   settingsSecurity: "/settings/security",

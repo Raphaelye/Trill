@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowDownRight01Icon,
@@ -34,6 +34,7 @@ export function NewSignalPlate({
   title,
   note,
   usage,
+  blocked,
   className,
 }: {
   title: string;
@@ -41,6 +42,8 @@ export function NewSignalPlate({
   note: string;
   /** Phone footer line: the plan's signal allowance. */
   usage?: string;
+  /** Shown in place of the chart zone when the trader can't send signals at all. */
+  blocked?: ReactNode;
   className?: string;
 }) {
   const titleId = useId();
@@ -61,7 +64,9 @@ export function NewSignalPlate({
     setChosen({ file, url: URL.createObjectURL(file), name: file.name || "Pasted image", size: sizeLabel(file.size) });
   }, []);
 
+  const open = !blocked;
   useEffect(() => {
+    if (!open) return;
     const onPaste = (event: ClipboardEvent) => {
       const file = Array.from(event.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
       if (!file) return;
@@ -70,13 +75,26 @@ export function NewSignalPlate({
     };
     window.addEventListener("paste", onPaste);
     return () => window.removeEventListener("paste", onPaste);
-  }, [accept]);
+  }, [accept, open]);
 
   useEffect(() => () => {
     if (chosen) URL.revokeObjectURL(chosen.url);
   }, [chosen]);
 
   const word = DIRECTION_LABEL[direction];
+
+  if (blocked) {
+    return (
+      <section className={`${s.plate} ${className ?? ""}`} aria-labelledby={titleId}>
+        <div className={s.head}>
+          <h2 id={titleId} className={s.title}>
+            {title}
+          </h2>
+        </div>
+        <div className={s.zone}>{blocked}</div>
+      </section>
+    );
+  }
 
   return (
     <section className={`${s.plate} ${className ?? ""}`} aria-labelledby={titleId}>

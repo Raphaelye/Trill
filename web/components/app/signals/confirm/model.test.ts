@@ -346,7 +346,7 @@ describe("live figures from the brokers (PRD §6.7, §7.1)", () => {
     const data = liveData();
     data.accounts = data.accounts.filter((a) => a.account.id === "pepperstone");
     const m = model({ data, live: reading({}) });
-    expect(m.blocked).toBe("Waiting for your accounts to come online. It usually takes about a minute.");
+    expect(m.blocked).toBe("Waiting for your accounts to come online. This can take 10 minutes or more.");
   });
 
   it("ignores a reading for another symbol", () => {

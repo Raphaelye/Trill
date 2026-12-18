@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
 import { PLAN_IDS, PLANS } from "@/lib/domain/plans";
+import { TRIAL_ACCOUNT_KEPT_DAYS, TRIAL_DAYS } from "@/lib/domain/trial";
 import { ROUTES } from "@/lib/routes";
 import type { LegalSection } from "./LegalPage";
 
@@ -88,8 +89,17 @@ export const TERMS = {
               </span>
             ))}{" "}
             plans differ by how many accounts you can connect, how many signals you can send, and
-            whether your accounts stay connected between signals. Paid plans are billed per connected
+            when your accounts stay connected. Paid plans are billed per connected
             account. When you reach a limit, nothing is sent to your accounts.
+          </p>
+          <p>
+            The free trial lasts {TRIAL_DAYS} days from when your trading account first connects, and needs no
+            payment details. When it ends, we disconnect your account and you can&apos;t send new signals until you
+            choose a paid plan. If you haven&apos;t chosen one {TRIAL_ACCOUNT_KEPT_DAYS} days later, we remove the
+            account from {BRAND_NAME}. We also remove a trial account that hasn&apos;t connected
+            {" "}{TRIAL_ACCOUNT_KEPT_DAYS} days after you added it. Orders and positions already at your broker stay there, and stay yours to
+            manage.
+            Each person and each trading account can have one free trial.
           </p>
           <p>
             Prices, billing and refunds: <mark>[to be completed before paid plans launch]</mark>.

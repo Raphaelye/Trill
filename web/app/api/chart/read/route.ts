@@ -4,6 +4,10 @@ import type { ParseState } from "@/lib/app-data/types";
 import { imageProblem } from "@/lib/chart-image";
 import { readChart } from "@/lib/chart-reader/read";
 import { DIRECTIONS, type Direction } from "@/lib/domain/direction";
+import { TRIAL_ENDED } from "@/lib/app-data/derive";
+import { trialEnded } from "@/lib/app-data/trial";
+import { ensureUser } from "@/lib/app-data/users";
+import { hasDatabase } from "@/lib/db";
 import { takeToken } from "@/lib/rate-limit";
 
 /**
@@ -30,6 +34,10 @@ export async function POST(request: Request) {
   }
   if (!takeToken(`chart-read:${userId}`, READS_PER_WINDOW, WINDOW_MS)) {
     return answer({ status: "unavailable", message: "That's a lot of charts in a few minutes. Try again shortly." }, 429);
+  }
+  // Every read is paid for, and a signal from this chart would be refused anyway.
+  if (hasDatabase() && trialEnded(await ensureUser(userId), new Date())) {
+    return answer({ status: "unavailable", message: TRIAL_ENDED }, 403);
   }
 
   let form: FormData;

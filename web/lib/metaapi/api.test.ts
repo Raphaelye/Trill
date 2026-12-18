@@ -4,9 +4,12 @@ import {
   TRILL_MAGIC,
   createAccount,
   findAccounts,
+  listAccountStates,
   readAccount,
+  redeployAccount,
   removeAccount,
   retryAfterSeconds,
+  updatePassword,
 } from "./api";
 
 /**
@@ -119,6 +122,21 @@ describe("account reads and commands", () => {
   });
 });
 
+describe("listAccountStates", () => {
+  it("maps every account's state by its MetaApi ID", async () => {
+    answer(200, [{ _id: "a", state: "DEPLOYED", connectionStatus: "CONNECTED", region: "london" }, { _id: "b", state: "UNDEPLOYED" }]);
+    const states = await listAccountStates();
+    expect(states.get("a")).toEqual({ state: "DEPLOYED", connectionStatus: "CONNECTED", region: "london" });
+    expect(states.get("b")).toEqual({ state: "UNDEPLOYED", connectionStatus: "DISCONNECTED", region: null });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("throws rather than report no accounts when MetaApi refuses", async () => {
+    answer(403, { error: "ForbiddenError" });
+    await expect(listAccountStates()).rejects.toThrow("MetaApi 403");
+  });
+});
+
 describe("retryAfterSeconds", () => {
   const now = Date.parse("2026-12-03T12:00:00Z");
   it("reads seconds, an HTTP date, or the body's recommended time", () => {
@@ -126,5 +144,31 @@ describe("retryAfterSeconds", () => {
     expect(retryAfterSeconds("Thu, 03 Dec 2026 12:00:30 GMT", null, now)).toBe(30);
     expect(retryAfterSeconds(null, { metadata: { recommendedRetryTime: "2026-12-03T12:00:05Z" } }, now)).toBe(5);
     expect(retryAfterSeconds(null, null, now)).toBeNull();
+  });
+});
+
+describe("updatePassword", () => {
+  const { name, server, password } = ACCOUNT;
+
+  it("sends the password with the fields MetaApi requires, and the magic number so it can't be lost", async () => {
+    answer(204);
+    await expect(updatePassword("mapi/1", { name, server, password })).resolves.toBeUndefined();
+    const { url, init } = calls[0];
+    expect(url).toMatch(/\/users\/current\/accounts\/mapi%2F1$/);
+    expect(init.method).toBe("PUT");
+    expect(JSON.parse(String(init.body))).toEqual({ name, server, password, magic: TRILL_MAGIC });
+  });
+
+  it("fails on a refusal, and on an answer that doesn't say it was saved", async () => {
+    answer(400, { error: "ValidationError", details: "E_AUTH" });
+    await expect(updatePassword("mapi-1", { name, server, password })).rejects.toMatchObject({ status: 400, body: { details: "E_AUTH" } });
+    answer(202, { error: "AcceptedError" });
+    await expect(updatePassword("mapi-1", { name, server, password })).rejects.toBeInstanceOf(MetaApiError);
+  });
+
+  it("restarts with one request", async () => {
+    answer(204);
+    await redeployAccount("mapi-1");
+    expect(calls.map((c) => [c.init.method, c.url.split("/accounts/")[1]])).toEqual([["POST", "mapi-1/redeploy"]]);
   });
 });

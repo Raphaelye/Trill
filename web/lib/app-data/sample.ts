@@ -4,6 +4,7 @@ import type { Execution, ExecutionStatus, OrderType } from "@/lib/domain/executi
 import { PLANS } from "@/lib/domain/plans";
 import type { ParseResult, PriceLevels, Signal } from "@/lib/domain/signals";
 import { formatSkipReason, type SkipReasonCode } from "@/lib/domain/skipReasons";
+import { trialState } from "@/lib/domain/trial";
 import { signalPeriodStart } from "./derive";
 import type { AccountView, AppData, ExecutionView, MarketView, SignalDraft, SignalView } from "./types";
 
@@ -14,9 +15,10 @@ import type { AccountView, AppData, ExecutionView, MarketView, SignalDraft, Sign
  * Lots are risk ÷ (stop × value per lot), rounded down to the 0.01 step, and every total on
  * screen is summed from these rows, never typed in.
  *
- * "new" is a first visit: no accounts, no signals, Free plan. Open /dashboard?sample=new.
+ * "new" is a first visit: no accounts, no signals, the free trial not started. Open
+ * /dashboard?sample=new. "trial" and "ended" are one account during and after the free trial.
  */
-export type SampleScenario = "returning" | "new";
+export type SampleScenario = "returning" | "new" | "trial" | "ended";
 
 const USER_ID = "sample-user";
 
@@ -57,6 +59,7 @@ function sampleAccounts(): AccountView[] {
       currency: "USD",
       statusReason: null,
       isDemo: false,
+      neverConnectedSince: null,
       openTrades: 2,
       dailyLossPct: 0.4,
     },
@@ -69,6 +72,7 @@ function sampleAccounts(): AccountView[] {
       currency: "USD",
       statusReason: null,
       isDemo: false,
+      neverConnectedSince: null,
       openTrades: 1,
       dailyLossPct: 0.3,
     },
@@ -81,6 +85,7 @@ function sampleAccounts(): AccountView[] {
       currency: "USD",
       statusReason: null,
       isDemo: true,
+      neverConnectedSince: null,
       openTrades: 5,
       dailyLossPct: 0,
     },
@@ -93,6 +98,7 @@ function sampleAccounts(): AccountView[] {
       currency: "USD",
       statusReason: null,
       isDemo: false,
+      neverConnectedSince: null,
       openTrades: 0,
       dailyLossPct: 0,
     },
@@ -426,12 +432,24 @@ export function buildSampleData(now: Date, scenario: SampleScenario): AppData {
       now,
       accounts: [],
       signals: [],
-      plan: { planId: "free", signalsUsed: 0, accountsUsed: 0 },
+      plan: { planId: "trial", signalsUsed: 0, accountsUsed: 0, trial: { status: "waiting" } },
     };
   }
 
   const accounts = sampleAccounts();
   const signals = sampleSignals(now, accounts);
+  if (scenario === "trial" || scenario === "ended") {
+    const [first] = accounts;
+    const ended = scenario === "ended";
+    const view = ended ? { ...first, account: { ...first.account, status: "idle" as const }, snapshot: null, openTrades: null, dailyLossPct: null } : first;
+    const startedAt = new Date(now.getTime() - (ended ? 8.5 : 2.5) * 24 * 3_600_000);
+    return {
+      now,
+      accounts: [view],
+      signals,
+      plan: { planId: "trial", signalsUsed: signals.length, accountsUsed: 1, trial: trialState("trial", startedAt, now) },
+    };
+  }
   const planId = "pro";
   const periodStart = signalPeriodStart(PLANS[planId].limits.signalPeriod, now);
   const signalsUsed = periodStart
@@ -442,6 +460,6 @@ export function buildSampleData(now: Date, scenario: SampleScenario): AppData {
     now,
     accounts,
     signals,
-    plan: { planId, signalsUsed, accountsUsed: accounts.length },
+    plan: { planId, signalsUsed, accountsUsed: accounts.length, trial: null },
   };
 }

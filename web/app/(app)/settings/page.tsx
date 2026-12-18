@@ -15,7 +15,7 @@ import { PageTitle } from "@/components/app-shell/PageHeader";
 import { ProfileSummary } from "@/components/app/settings/ProfileSummary";
 import s from "@/components/app/settings/Settings.module.css";
 import { Icon } from "@/components/ui/Icon";
-import { limitLabel } from "@/lib/app-data/derive";
+import { limitLabel, trialLine } from "@/lib/app-data/derive";
 import { getAppData } from "@/lib/app-data/queries";
 import { PLANS } from "@/lib/domain/plans";
 import { ROUTES } from "@/lib/routes";
@@ -39,7 +39,9 @@ export default async function SettingsPage() {
       href: ROUTES.settingsPlan,
       icon: CreditCardIcon,
       label: "Plan & billing",
-      sub: `${plan.name} · ${data.plan.accountsUsed} of ${limitLabel(plan.limits.accounts)} accounts`,
+      sub: data.plan.trial
+        ? `${plan.name} · ${trialLine(data.plan.trial)}`
+        : `${plan.name} · ${data.plan.accountsUsed} of ${limitLabel(plan.limits.accounts)} accounts`,
     },
     { href: ROUTES.settingsLegal, icon: LegalDocument01Icon, label: "Legal", sub: "Terms, privacy and risk warning" },
   ];

@@ -69,6 +69,15 @@ export interface MetaDeal {
   commission?: number;
   swap?: number;
   time: string;
+  /** DEAL_ENTRY_IN opens a position; DEAL_ENTRY_OUT (or _OUT_BY, _INOUT) closes some or all of it. */
+  entryType?: string;
+  volume?: number;
+  price?: number;
+  /** The order behind the deal, and the position it belongs to (the ticket of the order that opened it). */
+  orderId?: string;
+  positionId?: string;
+  /** DEAL_REASON_TP, _SL, _SO (stop out), _CLIENT, _MOBILE, _WEB, _EXPERT… (seen on Exness MT5, 2026-12-17). */
+  reason?: string;
 }
 
 /** The broker's spec and current price for one symbol, as Trill sizes orders with them. */

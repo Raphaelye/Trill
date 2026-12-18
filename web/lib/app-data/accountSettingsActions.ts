@@ -7,13 +7,15 @@ import { db, hasDatabase, schema } from "@/lib/db";
 import { takeToken } from "@/lib/rate-limit";
 import { isAccountId, ownedAccountRow, type AccountRow } from "./accounts";
 import { checkAccountEdit, type AccountEdit } from "./accountSettings";
+import { nudgeUpkeep } from "./accountUpkeep";
 import { clientIp } from "./requestInfo";
 import { showChange } from "./showChange";
 
 /**
  * Renaming, disabling and enabling an account, and changing its risk rules (PRD §6.2, §6.3).
- * Nothing here calls MetaApi or costs anything. Every change goes in the audit log with its
- * before and after values (PRD §6.11). A public endpoint, like every server action: it checks the
+ * A disabled account stops running and an enabled one starts again if its plan has it running now;
+ * nothing else here reaches MetaApi. Every change goes in the audit log with its before and after
+ * values (PRD §6.11). A public endpoint, like every server action: it checks the
  * session, the account's owner and the value itself.
  */
 
@@ -69,6 +71,8 @@ export async function updateAccount(accountId: string, input: unknown): Promise<
         ip: await clientIp(),
       }),
     ]);
+    // The regular check starts or stops it; looking soon saves waiting for its next round.
+    if (checked.edit.field === "enabled") nudgeUpkeep();
     showChange();
     return { ok: true };
   } catch (error) {

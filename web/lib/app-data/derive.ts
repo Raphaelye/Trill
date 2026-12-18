@@ -1,9 +1,11 @@
 import type { ConnectionStatus } from "@/lib/domain/accounts";
 import { isInFlight, type ExecutionStatus, type OrderType } from "@/lib/domain/executions";
-import { PLANS, type PlanLimit, type SignalPeriod } from "@/lib/domain/plans";
+import { PLANS, type PlanId, type PlanLimit, type SignalPeriod } from "@/lib/domain/plans";
 import type { PriceLevels } from "@/lib/domain/signals";
 import { SKIP_REASONS } from "@/lib/domain/skipReasons";
 import { canonicalSymbol } from "@/lib/domain/symbols";
+import { TRIAL_DAYS, type TrialState } from "@/lib/domain/trial";
+import { formatDayMonth } from "@/lib/format";
 import type { AccountView, ExecutionView, PlanUsage, SignalView } from "./types";
 
 /** Figures every screen computes the same way, so two cards can never disagree. */
@@ -248,17 +250,57 @@ const PERIOD_WORDS: Record<Exclude<SignalPeriod, null>, string> = {
   day: "today",
   week: "this week",
   month: "this month",
+  trial: "in your trial",
 };
 
-/** "this week": the period the plan's signal allowance resets over. */
-export function signalPeriodWords(usage: PlanUsage): string {
-  const period = PLANS[usage.planId].limits.signalPeriod;
+/** "this week": the period the plan's signal allowance is for. */
+export function signalPeriodWords(planId: PlanId): string {
+  const period = PLANS[planId].limits.signalPeriod;
   return period ? PERIOD_WORDS[period] : "";
+}
+
+/** Shown on the confirmation screen, and the server's answer, once the allowance is gone. */
+export function signalsUsedUp(planId: PlanId): string {
+  const { name, limits } = PLANS[planId];
+  if (planId === "trial") return `You've used all ${limits.signals} signals in your free trial. Choose a plan to send more.`;
+  return `You've used all ${limits.signals} signals ${signalPeriodWords(planId)} on ${name}. Upgrade to send more.`;
+}
+
+export const TRIAL_ENDED = "Your free trial has ended. Choose a plan to keep using Trill.";
+
+/** "Trill keeps your account and its settings until 6 Jan.": only while an ended trial has an account. */
+export function trialKeptLine({ trial, accountsUsed }: PlanUsage): string | null {
+  if (trial?.status !== "ended" || accountsUsed === 0) return null;
+  return `Trill keeps your account and its settings until ${formatDayMonth(trial.keptUntil)}.`;
+}
+
+/** "Pro plan", "Free trial": the plan's name on its own. */
+export function planLabel(planId: PlanId): string {
+  return planId === "trial" ? PLANS.trial.name : `${PLANS[planId].name} plan`;
+}
+
+/** "Pro allows 10 accounts". */
+export function planAllows(planId: PlanId): string {
+  const { name, limits } = PLANS[planId];
+  return `${planId === "trial" ? "The free trial" : name} allows ${limitLabel(limits.accounts)} ${limits.accounts === 1 ? "account" : "accounts"}`;
+}
+
+/** "6 days left": where the trial stands, for the plan card and the line under New signal. */
+export function trialLine(trial: TrialState): string {
+  switch (trial.status) {
+    case "waiting":
+      return `${TRIAL_DAYS} days, from when your first account connects`;
+    case "active":
+      return trial.daysLeft === 1 ? "Less than a day left" : `${trial.daysLeft} days left`;
+    case "ended":
+      return "Ended";
+  }
 }
 
 /** Start of the plan's current signal period (weeks start on Monday). */
 export function signalPeriodStart(period: SignalPeriod, now: Date): Date | null {
-  if (!period) return null;
+  // A trial comes before any other plan, so everything sent so far was sent in it.
+  if (!period || period === "trial") return null;
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (period === "week") start.setDate(start.getDate() - ((start.getDay() + 6) % 7));
   if (period === "month") start.setDate(1);

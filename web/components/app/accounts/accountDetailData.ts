@@ -9,7 +9,8 @@ import {
   CONNECTION_LABEL,
 } from "@/lib/app-data/derive";
 import type { AccountView, AppData } from "@/lib/app-data/types";
-import { formatLots, formatMoney, formatPercent, formatWhen } from "@/lib/format";
+import { trialAccountKeptUntil, type TrialState } from "@/lib/domain/trial";
+import { formatDayMonth, formatLots, formatMoney, formatPercent, formatWhen } from "@/lib/format";
 import {
   dailyLossAdvice,
   minRiskRewardAdvice,
@@ -19,7 +20,7 @@ import {
 } from "@/lib/app-data/accountSettings";
 import { REASON } from "@/lib/metaapi/status";
 import { signalHref } from "@/lib/routes";
-import { PLATFORM_LABEL, accountMeta } from "./AccountViews";
+import { PLATFORM_LABEL, accountMeta, idleNote } from "./AccountViews";
 
 /** Everything the account page shows, formatted on the server for the client tabs. */
 export interface AccountDetailData {
@@ -31,7 +32,8 @@ export interface AccountDetailData {
   sheetMeta: string;
   status: ConnectionStatus;
   isDemo: boolean;
-  idle: boolean;
+  /** Why it is idle and when it starts again; null when it isn't, or is disabled (which says so itself). */
+  idleNote: string | null;
   figures: { label: string; value: string }[];
   openTrades: string;
   atLimit: boolean;
@@ -68,13 +70,23 @@ export interface AccountDetailData {
   statusNote: { text: string; problem: boolean } | null;
   /** Offline, and MetaApi still has it: "Try again" starts it without the password. */
   canRetry: boolean;
+  /** MetaApi has it, so a new password can be given to it. */
+  canReconnect: boolean;
+  /** A changed password is, or may be, why it can't be reached: the note offers to enter the new one. */
+  offerPassword: boolean;
 }
 
 export type RiskRowKey = "riskPct" | "maxDailyLoss" | "maxOpenTrades" | "minRiskReward" | "maxLot" | "allowedSymbols";
 
 const RECENT_ON_ACCOUNT = 3;
 
-function statusNote(view: AccountView): AccountDetailData["statusNote"] {
+/** The broker can be reached by others but not by this account, which a changed password explains. */
+const MAYBE_PASSWORD: readonly (string | null)[] = [REASON.timedOut, REASON.lostBroker];
+
+function statusNote(view: AccountView, trial: TrialState | null): AccountDetailData["statusNote"] {
+  const keptUntil = trialAccountKeptUntil(trial, view.neverConnectedSince);
+  const removal = keptUntil ? ` Trill removes it after ${formatDayMonth(keptUntil)} unless it ${trial?.status === "ended" ? "is on a paid plan" : "connects"}.` : "";
+  const passwordHint = MAYBE_PASSWORD.includes(view.statusReason) ? " If you changed the account's password, enter the new one." : "";
   switch (view.account.status) {
     case "connecting":
       return {
@@ -84,10 +96,10 @@ function statusNote(view: AccountView): AccountDetailData["statusNote"] {
         problem: false,
       };
     case "offline":
-      return { text: view.statusReason ?? "Trill can't reach this account right now.", problem: true };
+      return { text: `${view.statusReason ?? "Trill can't reach this account right now."}${passwordHint}${removal}`, problem: true };
     case "auth_failed":
       return {
-        text: view.statusReason ?? "Your broker stopped accepting this account's password. Delete it and connect it again.",
+        text: `${view.statusReason ?? "Your broker stopped accepting this account's password. Enter the new one to reconnect it."}${removal}`,
         problem: true,
       };
     default:
@@ -131,6 +143,9 @@ export function toAccountDetail(view: AccountView, data: AppData, marketSymbols:
         ? formatMoney(r.maxDailyLoss.value, view.currency, 0)
         : String(r.maxDailyLoss.value);
 
+  const canReconnect =
+    Boolean(account.metaapiAccountId) && view.statusReason !== REASON.gone && data.plan.trial?.status !== "ended";
+
   return {
     id: account.id,
     label: account.label,
@@ -138,7 +153,7 @@ export function toAccountDetail(view: AccountView, data: AppData, marketSymbols:
     sheetMeta: `${PLATFORM_LABEL[account.platform]} · ${CONNECTION_LABEL[account.status]}`,
     status: account.status,
     isDemo: view.isDemo,
-    idle: account.status === "idle",
+    idleNote: account.status === "idle" && account.enabled ? idleNote(data.plan) : null,
     figures: [
       { label: "Balance", value: money(accountBalance(view)) },
       { label: "Equity", value: money(snapshot?.equity) },
@@ -150,8 +165,12 @@ export function toAccountDetail(view: AccountView, data: AppData, marketSymbols:
     dailyLoss: `${view.dailyLossPct == null ? "—" : formatPercent(view.dailyLossPct)}${limitPct != null ? ` of ${formatPercent(limitPct, 2)}` : ""}`,
     dailyLossValue: view.dailyLossPct ?? 0,
     dailyLossMax: view.dailyLossPct == null ? null : limitPct,
-    statusNote: statusNote(view),
+    statusNote: statusNote(view, data.plan.trial),
     canRetry: account.status === "offline" && Boolean(account.metaapiAccountId) && view.statusReason !== REASON.gone,
+    canReconnect,
+    offerPassword:
+      canReconnect &&
+      (account.status === "auth_failed" || (account.status === "offline" && MAYBE_PASSWORD.includes(view.statusReason))),
     recent,
     risk: [
       { key: "riskPct", label: "Risk per trade", value: formatPercent(r.riskPct, 2), advice: riskAdvice(r.riskPct, context) },

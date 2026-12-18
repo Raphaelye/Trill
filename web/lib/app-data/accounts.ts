@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { db, schema } from "@/lib/db";
 import type { RiskSettings, TradingAccount } from "@/lib/domain/accounts";
 import type { BrokerAccount } from "@/lib/execution/broker";
@@ -33,6 +33,17 @@ export async function ownedAccountRow(userId: string, accountId: unknown): Promi
     .where(and(eq(schema.tradingAccounts.id, accountId), eq(schema.tradingAccounts.userId, userId)))
     .limit(1);
   return row ?? null;
+}
+
+/** One of the account's orders is still being sent to its broker. */
+export async function hasOrderOnItsWay(accountId: string): Promise<boolean> {
+  const { accountId: account, status, id } = schema.executions;
+  const found = await db()
+    .select({ id })
+    .from(schema.executions)
+    .where(and(eq(account, accountId), inArray(status, ["queued", "placing", "delayed"])))
+    .limit(1);
+  return found.length > 0;
 }
 
 function riskFrom(row: AccountRow): RiskSettings {
@@ -76,6 +87,7 @@ export function toAccountView(row: AccountRow): AccountView {
     lastKnownBalance: row.balance,
     currency: row.currency ?? "",
     isDemo: row.isDemo,
+    neverConnectedSince: row.connectedAt ? null : row.createdAt,
     statusReason: row.statusReason,
     // Read live from MetaApi where it matters (the confirmation screen, Execute, the worker).
     openTrades: null,

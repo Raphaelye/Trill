@@ -3,8 +3,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
+import { UNUSED_STOP_DAYS } from "@/lib/domain/hosting";
 import {
-  IDLE_DISCONNECT_HOURS,
   MONTHS_CHARGED_PER_YEAR,
   PLAN_IDS,
   PLANS,
@@ -15,6 +15,7 @@ import {
   type PlanLimit,
   type SignalPeriod,
 } from "@/lib/domain/plans";
+import { TRIAL_ACCOUNT_KEPT_DAYS, TRIAL_DAYS } from "@/lib/domain/trial";
 import { authHref } from "@/lib/routes";
 import { PRICING_CONTENT, pricingConfig } from "./pricingConfig";
 import s from "./Pricing.module.css";
@@ -25,31 +26,33 @@ type FeatureRow = {
   label: string;
 };
 
-type LimitRow = {
-  kind: "accounts" | "signals";
+type LimitRow = { kind: "accounts"; label: string } | { kind: "signals"; label: string };
+
+/** Ticked where the plan keeps accounts running at those times (Plan.connection). */
+type ConnectionRow = {
+  kind: "connection";
+  when: ConnectedWhen;
   label: string;
 };
 
-/** Ticked where the plan keeps accounts deployed between signals (Plan.connection). */
-type ConnectionRow = {
-  kind: "connection";
-  label: string;
-};
+type ConnectedWhen = "marketHours" | "weekends";
 
 type ComparisonRow = LimitRow | ConnectionRow | FeatureRow;
 
 const COMPARISON_ROWS: readonly ComparisonRow[] = [
   { kind: "accounts", label: PRICING_CONTENT.table.connectedAccounts },
   { kind: "signals", label: PRICING_CONTENT.table.signals },
-  { kind: "connection", label: PRICING_CONTENT.table.alwaysConnected },
+  { kind: "connection", when: "marketHours", label: PRICING_CONTENT.table.connectedInMarketHours },
+  { kind: "connection", when: "weekends", label: PRICING_CONTENT.table.connectedAtWeekends },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.tabsAndUpload },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.editableSelection },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.accountRisk },
   { kind: "feature", feature: "core", label: PRICING_CONTENT.table.skippedAccounts },
+  { kind: "feature", feature: "core", label: PRICING_CONTENT.table.executionHistory },
   {
     kind: "feature",
-    feature: "executionAnalytics",
-    label: PRICING_CONTENT.table.executionAnalytics,
+    feature: "tradeAnalytics",
+    label: PRICING_CONTENT.table.tradeAnalytics,
   },
 ];
 
@@ -70,60 +73,47 @@ function planHasFeature(planId: PlanId, feature: PlanFeatureId): boolean {
   return includedFeatures.includes(feature);
 }
 
-function staysConnected(planId: PlanId): boolean {
-  return PLANS[planId].connection === "always-on";
+function staysConnected(planId: PlanId, when: ConnectedWhen): boolean {
+  const { connection } = PLANS[planId];
+  return connection === "always-on" || (when === "marketHours" && connection === "trading-week");
 }
 
 function formatSignalLimit(
   limit: PlanLimit,
   period: SignalPeriod,
-  isFree: boolean,
 ): string {
   if (limit === "unlimited") return PRICING_CONTENT.features.unlimitedSignals;
-  const template = isFree
-    ? PRICING_CONTENT.features.signals
-    : PRICING_CONTENT.features.signalsUpTo;
-  const count = template.replace("{count}", String(limit));
-  return period
+  const count = PRICING_CONTENT.features.signalsUpTo.replace("{count}", String(limit));
+  return period && period !== "trial"
     ? `${count} ${PRICING_CONTENT.features.signalsPer.replace("{period}", period)}`
     : count;
 }
 
 /**
- * A card's benefit list. Free lists its limits, then the core flow. A paid plan starts
- * with "Everything in <previous plan>", then only what it adds: its own limits and any
- * feature the previous plan lacks.
+ * A card's benefit list. Pro lists its limits and everything it does. The trial and Premium start
+ * with "Everything in Pro", then only what differs: their own limits, and weekends and
+ * analytics on Premium.
  */
 function getPlanFeatures(planId: PlanId): string[] {
   const plan = PLANS[planId];
   const limits = [
     formatAccountLimit(plan.limits.accounts),
-    formatSignalLimit(plan.limits.signals, plan.limits.signalPeriod, planId === "free"),
+    formatSignalLimit(plan.limits.signals, plan.limits.signalPeriod),
   ];
 
-  if (planId === "free") {
+  if (planId === "pro") {
     return [
       ...limits,
+      PRICING_CONTENT.features.connectedInMarketHours,
       PRICING_CONTENT.features.tabsAndUpload,
       PRICING_CONTENT.features.editableNumbers,
       PRICING_CONTENT.features.accountRisk,
+      PRICING_CONTENT.features.executionHistory,
     ];
   }
-
-  const previousPlan: PlanId = planId === "pro" ? "free" : "pro";
-  const features = [
-    PRICING_CONTENT.features.everythingIn.replace("{plan}", PLANS[previousPlan].name),
-    ...limits,
-  ];
-  if (
-    planHasFeature(planId, "executionAnalytics") &&
-    !planHasFeature(previousPlan, "executionAnalytics")
-  ) {
-    features.push(PRICING_CONTENT.features.executionAnalytics);
-  }
-  if (staysConnected(planId) && !staysConnected(previousPlan)) {
-    features.push(PRICING_CONTENT.features.alwaysConnected);
-  }
+  const features = [PRICING_CONTENT.features.everythingIn.replace("{plan}", PLANS.pro.name), ...limits];
+  if (staysConnected(planId, "weekends")) features.push(PRICING_CONTENT.features.connectedAtWeekends);
+  if (planHasFeature(planId, "tradeAnalytics")) features.push(PRICING_CONTENT.features.tradeAnalytics);
   return features;
 }
 
@@ -136,6 +126,7 @@ function formatTableLimit(planId: PlanId, kind: LimitRow["kind"]): string {
   }
   if (limits.signals === "unlimited") return PRICING_CONTENT.table.unlimited;
   const count = String(limits.signals);
+  if (limits.signalPeriod === "trial") return `${count} ${PRICING_CONTENT.features.signalsInTrial}`;
   return limits.signalPeriod
     ? `${count} ${PRICING_CONTENT.features.signalsPer.replace("{period}", limits.signalPeriod)}`
     : count;
@@ -143,7 +134,7 @@ function formatTableLimit(planId: PlanId, kind: LimitRow["kind"]): string {
 
 function template(text: string, values: Record<string, string>): string {
   return Object.entries(values).reduce(
-    (result, [key, value]) => result.replace(`{${key}}`, value),
+    (result, [key, value]) => result.replaceAll(`{${key}}`, value),
     text,
   );
 }
@@ -193,11 +184,9 @@ function PricingCard({ planId, interval }: { planId: PlanId; interval: BillingIn
           <>
             <p className={s.priceAmount}>{CURRENCY_FORMATTER.format(price)}</p>
             <p className={s.priceNote}>
-              {planId === "free" && pricingConfig.limitsEnforced
-                ? PRICING_CONTENT.price.forever
-                : price > 0
-                  ? PRICING_CONTENT.price.perAccount[interval]
-                  : ""}
+              {planId === "trial"
+                ? template(PRICING_CONTENT.price.trial, { days: String(TRIAL_DAYS) })
+                : PRICING_CONTENT.price.perAccount[interval]}
             </p>
           </>
         )}
@@ -214,7 +203,7 @@ function PricingCard({ planId, interval }: { planId: PlanId; interval: BillingIn
           The comparison table below keeps them, where a tick stands against a dash. */}
       <ul className={s.featureList}>
         {planFeatures.map((feature, index) => (
-          <li key={feature} data-lead={planId !== "free" && index === 0 ? "" : undefined}>
+          <li key={feature} data-lead={planId !== "pro" && index === 0 ? "" : undefined}>
             {feature}
           </li>
         ))}
@@ -306,7 +295,7 @@ function ComparisonTable() {
                   return <td key={id}>{formatTableLimit(id, row.kind)}</td>;
                 }
                 const included =
-                  row.kind === "feature" ? planHasFeature(id, row.feature) : staysConnected(id);
+                  row.kind === "feature" ? planHasFeature(id, row.feature) : staysConnected(id, row.when);
                 return (
                   <td key={id} className={included ? s.includedCell : undefined}>
                     {included ? (
@@ -350,6 +339,15 @@ function getFaqItems(): FaqItem[] {
       answer: PRICING_CONTENT.faq.limit.answer,
     },
     {
+      id: "trial",
+      question: PRICING_CONTENT.faq.trial.question,
+      answer: template(PRICING_CONTENT.faq.trial.answer, {
+        days: String(TRIAL_DAYS),
+        signals: String(PLANS.trial.limits.signals),
+        kept: String(TRIAL_ACCOUNT_KEPT_DAYS),
+      }),
+    },
+    {
       id: "per-account",
       question: PRICING_CONTENT.faq.perAccount.question,
       answer: PRICING_CONTENT.faq.perAccount.answer,
@@ -358,7 +356,7 @@ function getFaqItems(): FaqItem[] {
       id: "connection",
       question: PRICING_CONTENT.faq.connection.question,
       answer: template(PRICING_CONTENT.faq.connection.answer, {
-        hours: String(IDLE_DISCONNECT_HOURS),
+        days: String(UNUSED_STOP_DAYS),
       }),
     },
     ...(pricingConfig.billing.yearlyToggle
@@ -464,7 +462,7 @@ function Faq() {
 export function Pricing() {
   const rootRef = useRef<HTMLElement>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
-  const [activePlan, setActivePlan] = useState<PlanId>("free");
+  const [activePlan, setActivePlan] = useState<PlanId>("trial");
   const [billingInterval, setBillingInterval] = useState<BillingInterval>(
     pricingConfig.billing.defaultInterval,
   );
@@ -579,7 +577,7 @@ export function Pricing() {
                 key={part.text}
                 className={part.muted ? s.headingMuted : undefined}
               >
-                {part.text}
+                {template(part.text, { days: String(TRIAL_DAYS) })}
               </span>
             ))}
           </h2>

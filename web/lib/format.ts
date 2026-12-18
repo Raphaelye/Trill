@@ -60,6 +60,11 @@ export function formatTime(date: Date): string {
   return timeFormat.format(date);
 }
 
+/** "6 Jan". */
+export function formatDayMonth(date: Date): string {
+  return dayMonth.format(date);
+}
+
 /** The day in words for recency: "Today", "Yesterday", "Mon", then "21 Nov" after a week. */
 export function formatDay(date: Date, now: Date): string {
   const days = daysBetween(date, now);

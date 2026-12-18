@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Meter } from "@/components/app/bits";
-import { signalPeriodWords } from "@/lib/app-data/derive";
+import { signalPeriodWords, trialLine } from "@/lib/app-data/derive";
 import type { PlanUsage } from "@/lib/app-data/types";
 import { PLANS, type PlanLimit } from "@/lib/domain/plans";
 import { ROUTES } from "@/lib/routes";
@@ -18,12 +18,17 @@ function UsageRow({ label, used, limit }: { label: string; used: number; limit: 
   );
 }
 
-/** "Pro · 4 of 20 signals used this week": the phone's one-line form of the plan card. */
+/**
+ * "Pro · 4 of 20 signals used this week", "Free trial · 5 days left · 4 of 20 signals used": the
+ * phone's one-line form of the plan card.
+ */
 export function planUsageLine(usage: PlanUsage): string {
   const plan = PLANS[usage.planId];
   const limit = plan.limits.signals;
   const of = limit === "unlimited" ? `${usage.signalsUsed}` : `${usage.signalsUsed} of ${limit}`;
-  return `${plan.name} · ${of} signals used ${signalPeriodWords(usage)}`;
+  if (usage.trial?.status === "ended") return `${plan.name} · ${trialLine(usage.trial)}`;
+  if (usage.trial?.status === "active") return `${plan.name} · ${trialLine(usage.trial)} · ${of} signals used`;
+  return `${plan.name} · ${of} signals used ${signalPeriodWords(usage.planId)}`;
 }
 
 /** Plan and what is left of it (design canvas, Main and FirstRun). */
@@ -41,7 +46,7 @@ export function PlanCard({
   titleId?: string;
 }) {
   const plan = PLANS[usage.planId];
-  const period = signalPeriodWords(usage);
+  const period = signalPeriodWords(usage.planId);
   return (
     <section className={`${s.card} ${s.planCard} ${className ?? ""}`} aria-labelledby={titleId}>
       <div className={s.cardHeadRow}>
@@ -52,7 +57,10 @@ export function PlanCard({
           {linkLabel}
         </Link>
       </div>
-      <p className={s.planName}>{plan.name}</p>
+      <div>
+        <p className={s.planName}>{plan.name}</p>
+        {usage.trial && <p className={s.planTrial}>{trialLine(usage.trial)}</p>}
+      </div>
       <UsageRow label={`Signals ${period}`} used={usage.signalsUsed} limit={plan.limits.signals} />
       <UsageRow label="Accounts" used={usage.accountsUsed} limit={plan.limits.accounts} />
     </section>

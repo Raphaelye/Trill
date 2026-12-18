@@ -6,6 +6,7 @@ import { PLATE_NOTE } from "@/components/app/dashboard/Dashboard";
 import s from "@/components/app/dashboard/Dashboard.module.css";
 import { planUsageLine } from "@/components/app/dashboard/PlanCard";
 import { NewSignalPlate } from "@/components/app/signals/NewSignalPlate";
+import { TrialEnded } from "@/components/app/signals/TrialEnded";
 import { getAppData } from "@/lib/app-data/queries";
 import { ROUTES } from "@/lib/routes";
 
@@ -32,7 +33,12 @@ export default async function NewSignalPage() {
           </Link>
         </p>
       )}
-      <NewSignalPlate title="Direction and chart" note={PLATE_NOTE} usage={usage} />
+      <NewSignalPlate
+        title="Direction and chart"
+        note={PLATE_NOTE}
+        usage={usage}
+        blocked={data.plan.trial?.status === "ended" && <TrialEnded plan={data.plan} />}
+      />
     </>
   );
 }

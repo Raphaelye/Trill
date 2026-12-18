@@ -88,6 +88,12 @@
   line-height: 1.1;
 }
 
+.planTrial {
+  margin-top: 6px;
+  color: var(--trill-muted-on-silver);
+  font-size: 15px;
+}
+
 .usage {
   display: flex;
   flex-direction: column;

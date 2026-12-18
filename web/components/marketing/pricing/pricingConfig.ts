@@ -13,8 +13,6 @@ export const pricingConfig = {
   },
   /** The plan card that gets the accent and the highlight label. */
   highlight: "pro" satisfies PlanId,
-  /** Free shows "forever" under its price while plan limits are enforced. */
-  limitsEnforced: true,
   /** Optional FAQ entries. */
   faq: {
     signalDefinition: true,
@@ -25,8 +23,8 @@ export const pricingConfig = {
 export const PRICING_CONTENT = {
   section: {
     heading: [
-      { text: "Start free. ", muted: false },
-      { text: "Upgrade when you add accounts.", muted: true },
+      { text: "Free for {days} days. ", muted: false },
+      { text: "Then pay per account.", muted: true },
     ],
     introduction:
       "Every plan includes the full flow: paste a chart, check the numbers, choose accounts, execute. Paid plans are priced per connected account, so you pay only for the accounts you trade.",
@@ -38,9 +36,9 @@ export const PRICING_CONTENT = {
     yearlySaving: "{count} months free",
   },
   plans: {
-    free: {
-      description: "Try the full flow on one account.",
-      cta: "Get started",
+    trial: {
+      description: "Everything in Pro, on one account.",
+      cta: "Start free trial",
     },
     pro: {
       description: "For traders running several accounts.",
@@ -54,7 +52,7 @@ export const PRICING_CONTENT = {
   },
   price: {
     comingSoon: "Pricing coming soon",
-    forever: "forever",
+    trial: "for {days} days, no card needed",
     perAccount: {
       month: "per account a month",
       year: "per account a year",
@@ -68,12 +66,15 @@ export const PRICING_CONTENT = {
     signals: "{count} signals",
     signalsUpTo: "Up to {count} signals",
     signalsPer: "per {period}",
+    signalsInTrial: "in total",
     unlimitedSignals: "Unlimited signals",
     tabsAndUpload: "Long and Short tabs, paste or upload",
     editableNumbers: "Editable numbers before you execute",
     accountRisk: "Per-account risk settings",
-    executionAnalytics: "Execution history and analytics",
-    alwaysConnected: "Accounts stay connected between signals",
+    executionHistory: "Execution history",
+    tradeAnalytics: "Trade analytics and journal",
+    connectedInMarketHours: "Accounts stay connected while markets are open",
+    connectedAtWeekends: "Accounts stay connected at weekends too",
     notIncluded: "Not included",
     everythingIn: "Everything in {plan}",
   },
@@ -81,12 +82,14 @@ export const PRICING_CONTENT = {
     caption: "Compare plans",
     connectedAccounts: "Connected accounts",
     signals: "Signals",
-    alwaysConnected: "Accounts stay connected between signals",
+    connectedInMarketHours: "Accounts stay connected while markets are open",
+    connectedAtWeekends: "Accounts stay connected at weekends",
     tabsAndUpload: "Long and Short tabs, paste or upload",
     editableSelection: "Editable numbers and account selection",
     accountRisk: "Per-account risk settings",
     skippedAccounts: "Skip reasons",
-    executionAnalytics: "Execution history and analytics",
+    executionHistory: "Execution history",
+    tradeAnalytics: "Trade analytics and journal",
     included: "Included",
     unlimited: "Unlimited",
   },
@@ -107,9 +110,14 @@ export const PRICING_CONTENT = {
         "Each account you connect runs on MetaApi's servers, which charge for every account. Paying per account means you pay only for the accounts you connect.",
     },
     connection: {
-      question: "Why do my accounts take a moment to connect?",
+      question: "When are my accounts connected?",
       answer:
-        "On Free and Pro, your accounts disconnect after {hours} idle hours and reconnect when you start a signal, usually while your chart is being read. On Premium they stay connected, so Execute is ready straight away.",
+        "All the time markets are open, so you can execute straight away. They disconnect at weekends, and after {days} trading days without use until you come back. On Premium they stay connected at weekends too. Connecting can take 10 minutes or more.",
+    },
+    trial: {
+      question: "How does the free trial work?",
+      answer:
+        "You get everything in Pro on one account for {days} days, with up to {signals} signals. The {days} days start when your account first connects, and you don't need a card. When they end, your account disconnects until you choose a plan, and is removed from Trill after {kept} days without one. Orders already at your broker stay there. Each trading account can have one free trial.",
     },
     yearly: {
       question: "How does yearly billing work?",

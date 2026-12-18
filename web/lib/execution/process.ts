@@ -57,6 +57,8 @@ export interface SentFigures {
   brokerSymbol: string;
   lotSize: number;
   riskAmount: number;
+  /** The balance the risk was sized on, so analytics can show risk as a share of it. */
+  balanceAtSend: number;
 }
 
 /** The database side of a job. Each write returns false when the lease has been lost. */
@@ -188,6 +190,7 @@ export async function processJob(job: ClaimedJob, deps: ProcessDeps): Promise<vo
     brokerSymbol: decision.order.brokerSymbol,
     lotSize: decision.lots,
     riskAmount: decision.riskAmount,
+    balanceAtSend: state.balance,
   });
   if (!sent) {
     log("execution_lease_lost", { executionId: job.id, wanted: "send" });

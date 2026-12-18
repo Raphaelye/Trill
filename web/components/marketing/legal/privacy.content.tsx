@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BRAND_NAME } from "@/lib/brand";
+import { TRIAL_ACCOUNT_KEPT_DAYS } from "@/lib/domain/trial";
 import { ROUTES } from "@/lib/routes";
 import type { LegalSection } from "./LegalPage";
 
@@ -84,8 +85,12 @@ export const PRIVACY = {
       body: (
         <>
           <p>
-            When you delete a connected account, we remove it from MetaApi and from our records. Your
-            past signals are kept, with that account shown only by its label.
+            When you delete a connected account, we remove it from MetaApi and from our records. We do the same
+            {TRIAL_ACCOUNT_KEPT_DAYS} days after a free trial ends, if you haven&apos;t chosen a paid plan, and
+            for a trial account that hasn&apos;t connected {TRIAL_ACCOUNT_KEPT_DAYS} days after you added it. Your
+            past signals are kept, with that account shown only by its label. We also keep a code made from
+            the account&apos;s login and server, so that each trading account gets only one free trial. The code
+            doesn&apos;t show the login itself.
           </p>
           <p>
             Retention periods and deleting your whole {BRAND_NAME} account: <mark>[to be completed]</mark>.

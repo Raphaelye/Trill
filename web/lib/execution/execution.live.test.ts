@@ -230,25 +230,41 @@ describe.runIf(LIVE)("execution, live", { timeout: 90_000 }, () => {
     });
   });
 
-  it("refuses a signal past the plan's allowance (Free: 3 a week)", async () => {
+  it("refuses a signal past the trial's allowance of 20", async () => {
+    const { count, eq } = await import("drizzle-orm");
     const { db, schema } = await import("@/lib/db");
-    // Two signals so far; a third directly, so the allowance is used up.
-    await db().insert(schema.signals).values({
+    const [sent] = await db().select({ value: count() }).from(schema.signals).where(eq(schema.signals.userId, TEST_USER));
+    // The rest directly, so the allowance is used up.
+    const more = Array.from({ length: 20 - sent.value }, () => ({
       userId: TEST_USER,
-      direction: "long",
+      direction: "long" as const,
       symbol: "EURUSD",
       entry: 1.0842,
       stopLoss: 1.0819,
       takeProfit: 1.08995,
       priceDigits: 5,
       idempotencyKey: crypto.randomUUID(),
-      status: "completed",
-    });
+      status: "completed" as const,
+    }));
+    await db().insert(schema.signals).values(more);
     const { executeSignal } = await import("@/lib/app-data/signalActions");
     expect(await executeSignal(confirmation([onlineId]))).toEqual({
       ok: false,
-      message: "You've used all 3 signals this week on Free. Upgrade to send more.",
+      message: "You've used all 20 signals in your free trial. Choose a plan to send more.",
     });
   });
 
+  it("refuses every signal once the trial has ended", async () => {
+    const { eq } = await import("drizzle-orm");
+    const { db, schema } = await import("@/lib/db");
+    await db()
+      .update(schema.users)
+      .set({ trialStartedAt: new Date(Date.now() - 8 * 86_400_000) })
+      .where(eq(schema.users.id, TEST_USER));
+    const { executeSignal } = await import("@/lib/app-data/signalActions");
+    expect(await executeSignal(confirmation([onlineId]))).toEqual({
+      ok: false,
+      message: "Your free trial has ended. Choose a plan to keep using Trill.",
+    });
+  });
 });

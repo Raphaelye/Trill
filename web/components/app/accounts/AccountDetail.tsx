@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Add01Icon,
+  Alert02Icon,
   ArrowDataTransferHorizontalIcon,
   ArrowRight01Icon,
   ArrowRight02Icon,
@@ -16,7 +17,6 @@ import {
   SlidersHorizontalIcon,
   UnavailableIcon,
 } from "@hugeicons/core-free-icons";
-import { usePendingBackend } from "@/components/app-shell/PendingBackend";
 import { DemoTag, DirectionTag, DisabledTag, Meter, OutcomeChip, StatusPill } from "@/components/app/bits";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Icon } from "@/components/ui/Icon";
@@ -26,6 +26,7 @@ import { updateAccount } from "@/lib/app-data/accountSettingsActions";
 import { ROUTES } from "@/lib/routes";
 import type { AccountDetailData } from "./accountDetailData";
 import { ConnectionWatcher } from "./ConnectionWatcher";
+import { ReconnectDialog } from "./ReconnectDialog";
 import { SettingEditor, type EditTarget } from "./SettingEditor";
 import s from "./AccountDetail.module.css";
 
@@ -63,12 +64,12 @@ const UNREACHABLE = { ok: false as const, message: "Trill couldn't reach the ser
 
 /** The kebab menu: a dropdown on desktop, the bottom sheet on phones (PhoneAccountActions). */
 export function AccountActions({ data }: { data: AccountDetailData }) {
-  const notify = usePendingBackend();
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
   const [confirmToggle, setConfirmToggle] = useState(false);
   const [toggling, setToggling] = useState(false);
   const [toggleError, setToggleError] = useState<string | null>(null);
@@ -114,12 +115,14 @@ export function AccountActions({ data }: { data: AccountDetailData }) {
         onClick={() => open("symbols")}
       />
       <MenuButton icon={PencilEdit02Icon} label="Rename" onClick={() => setRenaming(true)} />
-      <MenuButton
-        icon={RefreshIcon}
-        label="Reconnect"
-        sub="After you change the master password"
-        onClick={() => notify("Reconnect")}
-      />
+      {data.canReconnect && (
+        <MenuButton
+          icon={RefreshIcon}
+          label="Reconnect"
+          sub="After you change the master password"
+          onClick={() => setReconnecting(true)}
+        />
+      )}
       {data.enabled ? (
         <MenuButton
           icon={UnavailableIcon}
@@ -180,6 +183,7 @@ export function AccountActions({ data }: { data: AccountDetailData }) {
       onConfirm={toggle}
     />
     {renaming && <SettingEditor target={{ kind: "label" }} data={data} onClose={() => setRenaming(false)} />}
+    {reconnecting && <ReconnectDialog accountId={data.id} label={data.label} onClose={() => setReconnecting(false)} />}
     </>
   );
 }
@@ -226,6 +230,7 @@ function NoteAction({
 export function AccountDetail({ data }: { data: AccountDetailData }) {
   const [tab, setTab] = useTab();
   const [editing, setEditing] = useState<EditTarget | null>(null);
+  const [reconnecting, setReconnecting] = useState(false);
 
   return (
     <div className={s.page}>
@@ -273,18 +278,21 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
                 />
               </div>
             )}
-            {data.idle && (
-              <p className={s.idle}>Stopped to save cost. It starts again when you begin a signal.</p>
-            )}
+            {data.idleNote && <p className={s.idle}>{data.idleNote}</p>}
             {data.statusNote && (
               <div
-                className={[s.idle, data.statusNote.problem && s.problemNote, data.canRetry && s.withAction]
+                className={[s.idle, data.statusNote.problem && s.problemNote, (data.canRetry || data.offerPassword) && s.withAction]
                   .filter(Boolean)
                   .join(" ")}
               >
                 <p role="status">{data.statusNote.text}</p>
                 {data.canRetry && (
                   <NoteAction label="Try again" busyLabel="Starting…" run={() => restartAccount(data.id)} />
+                )}
+                {data.offerPassword && (
+                  <button type="button" className={s.noteAction} onClick={() => setReconnecting(true)}>
+                    Enter new password
+                  </button>
                 )}
               </div>
             )}
@@ -346,8 +354,8 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
                       {/* Outside Trill's recommendation: allowed, and flagged so it isn't forgotten. */}
                       {advice && (
                         <span className={s.adviceText}>
-                          <span className={s.adviceDot} aria-hidden="true" />
-                          {advice}
+                          <Icon icon={Alert02Icon} size={14} strokeWidth={2} className={s.adviceIcon} />
+                          <span>{advice}</span>
                         </span>
                       )}
                     </span>
@@ -400,6 +408,7 @@ export function AccountDetail({ data }: { data: AccountDetailData }) {
       )}
 
       {editing && <SettingEditor target={editing} data={data} onClose={() => setEditing(null)} />}
+      {reconnecting && <ReconnectDialog accountId={data.id} label={data.label} onClose={() => setReconnecting(false)} />}
     </div>
   );
 }

@@ -4,13 +4,15 @@ import { PageTitle } from "@/components/app-shell/PageHeader";
 import { Icon } from "@/components/ui/Icon";
 import { DEFAULT_RISK_SETTINGS } from "@/lib/domain/accounts";
 import { PLANS } from "@/lib/domain/plans";
+import { TRIAL_DAYS } from "@/lib/domain/trial";
+import { TRIAL_ENDED, planLabel, trialLine } from "@/lib/app-data/derive";
 import { formatPercent } from "@/lib/format";
 import type { PlanUsage } from "@/lib/app-data/types";
 import { ROUTES } from "@/lib/routes";
 import { PlanCard } from "./PlanCard";
 import s from "./Dashboard.module.css";
 
-const PER_PERIOD = { day: "a day", week: "a week", month: "a month" } as const;
+const PER_PERIOD = { day: " a day", week: " a week", month: " a month", trial: "" } as const;
 
 export const RISK_WARNING =
   "Trill places the orders you confirm on your own accounts. It doesn't give signals or advice, and trading can lose money. Start on a demo account until the numbers look right.";
@@ -22,6 +24,13 @@ export const MASTER_PASSWORD_EXPLAINER =
 export function FirstRun({ plan }: { plan: PlanUsage }) {
   const p = PLANS[plan.planId];
   const accounts = p.limits.accounts === 1 ? "1 account" : `${p.limits.accounts} accounts`;
+  const signals = `${p.limits.signals} signals${PER_PERIOD[p.limits.signalPeriod ?? "trial"]}`;
+  let welcome = `You're on the ${planLabel(plan.planId)}: ${accounts} and ${signals}.`;
+  if (plan.trial?.status === "waiting") {
+    welcome = `Your free trial is ${TRIAL_DAYS} days, with ${accounts} and ${signals}. It starts when your account connects.`;
+  } else if (plan.trial) {
+    welcome = plan.trial.status === "ended" ? TRIAL_ENDED : `Your free trial: ${trialLine(plan.trial)}, with ${accounts} and ${signals}.`;
+  }
   const risk = DEFAULT_RISK_SETTINGS;
   const dailyLoss =
     risk.maxDailyLoss.unit === "percent" ? formatPercent(risk.maxDailyLoss.value) : `${risk.maxDailyLoss.value}`;
@@ -30,7 +39,7 @@ export function FirstRun({ plan }: { plan: PlanUsage }) {
     <>
       <PageTitle
         title="Welcome to Trill"
-        subtitle={`You're on the ${p.name} plan: ${accounts} and ${p.limits.signals} signals ${PER_PERIOD[p.limits.signalPeriod ?? "week"]}.`}
+        subtitle={welcome}
       />
 
       <div className={s.top}>

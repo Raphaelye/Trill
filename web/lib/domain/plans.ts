@@ -9,24 +9,26 @@
  *
  * This file has no runtime imports, so scripts/check-plan-margins.mjs can load it with plain Node.
  */
-export type PlanId = "free" | "pro" | "premium";
+export type PlanId = "trial" | "pro" | "premium";
 export type PlanLimit = number | "unlimited";
-export type SignalPeriod = "day" | "week" | "month" | null;
-export type PlanFeature = "core" | "executionAnalytics";
+/** "trial": the allowance is for the whole trial. */
+export type SignalPeriod = "day" | "week" | "month" | "trial" | null;
+/** Execution history is core, on every plan. Trade analytics, the trader's journal of results, is Premium's. */
+export type PlanFeature = "core" | "tradeAnalytics";
 export type BillingInterval = "month" | "year";
 
 /**
- * - on-demand: accounts start on MetaApi when the user begins a signal and stop after
- *   IDLE_DISCONNECT_HOURS without one, so we pay only while they trade. At most one start
- *   per allowed signal, which keeps the cost bounded by the signal limit.
- * - always-on: accounts stay deployed, so Execute never waits for a connection.
+ * When accounts run on MetaApi (the rule itself: shouldRun in hosting.ts).
+ * - trading-week: they run while the markets are open, and stop at weekends and after
+ *   UNUSED_STOP_DAYS without use.
+ * - always-on: they stay deployed, weekends too (crypto).
  */
-export type AccountConnection = "on-demand" | "always-on";
+export type AccountConnection = "trading-week" | "always-on";
 
 export interface Plan {
   name: string;
   /**
-   * USD per connected account per month, billed monthly. 0 = free.
+   * USD per connected account per month, billed monthly. 0 = the free trial.
    * null = not set yet (the pricing section shows "Pricing coming soon").
    */
   pricePerAccount: number | null;
@@ -35,35 +37,37 @@ export interface Plan {
   features: readonly PlanFeature[];
 }
 
-export const PLAN_IDS: readonly PlanId[] = ["free", "pro", "premium"];
+export const PLAN_IDS: readonly PlanId[] = ["trial", "pro", "premium"];
 
-/** The plan someone signs up on when they didn't pick one (e.g. the nav's "Get started"). */
-export const DEFAULT_PLAN_ID: PlanId = "free";
+/** Everyone starts here, whichever plan they picked on the pricing section. */
+export const DEFAULT_PLAN_ID: PlanId = "trial";
 
 /** Yearly billing charges this many months for twelve ("2 months free"). */
 export const MONTHS_CHARGED_PER_YEAR = 10;
 
 /**
  * Starting an account costs as much as running it for 6 hours (MetaApi's deployment fee), so an
- * on-demand account stays up for that long after the user's last signal: a signal sooner than
- * that is cheaper on the running account than on a fresh start.
+ * account started for a signal stays up for that long after it: a signal sooner than that is
+ * cheaper on the running account than on a fresh start. While markets are open accounts run
+ * anyway, so this only matters at weekends.
  */
 export const IDLE_DISCONNECT_HOURS = 6;
 
 export const PLANS: Record<PlanId, Plan> = {
-  free: {
-    name: "Free",
+  // Everything in Pro on one account, for TRIAL_DAYS (trial.ts).
+  trial: {
+    name: "Free trial",
     pricePerAccount: 0,
-    limits: { accounts: 1, signals: 3, signalPeriod: "week" },
-    connection: "on-demand",
+    limits: { accounts: 1, signals: 20, signalPeriod: "trial" },
+    connection: "trading-week",
     features: ["core"],
   },
   pro: {
     name: "Pro",
     pricePerAccount: 19,
     limits: { accounts: 10, signals: 20, signalPeriod: "week" },
-    connection: "on-demand",
-    features: ["core", "executionAnalytics"],
+    connection: "trading-week",
+    features: ["core"],
   },
   premium: {
     name: "Premium",
@@ -71,7 +75,7 @@ export const PLANS: Record<PlanId, Plan> = {
     // A fair-use cap rather than "unlimited": every signal is a paid screenshot read.
     limits: { accounts: "unlimited", signals: 10, signalPeriod: "day" },
     connection: "always-on",
-    features: ["core", "executionAnalytics"],
+    features: ["core", "tradeAnalytics"],
   },
 };
 
@@ -79,6 +83,11 @@ export const PLANS: Record<PlanId, Plan> = {
 export function pricePerAccountFor(plan: Plan, interval: BillingInterval): number | null {
   if (plan.pricePerAccount === null) return null;
   return interval === "year" ? plan.pricePerAccount * MONTHS_CHARGED_PER_YEAR : plan.pricePerAccount;
+}
+
+/** Whether the plan includes a feature: the server checks this, not only the screen. */
+export function hasFeature(planId: PlanId, feature: PlanFeature): boolean {
+  return PLANS[planId].features.includes(feature);
 }
 
 export function isPlanId(value: unknown): value is PlanId {

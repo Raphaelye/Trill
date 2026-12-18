@@ -134,8 +134,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
+  gap: 8px;
 }
 
 .withAction > p {
@@ -348,23 +347,20 @@
 }
 
 .adviceText {
-  display: block;
-  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
   margin-top: 4px;
-  padding-left: 14px;
   color: var(--trill-muted-on-silver);
   font-size: 13px;
   line-height: 1.4;
 }
 
-.adviceDot {
-  position: absolute;
-  top: 6px;
-  left: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--trill-stop);
+/* A warning sign, centred on the first line (13px × 1.4 = 18px). */
+.adviceIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--trill-stop);
 }
 
 .listValue {

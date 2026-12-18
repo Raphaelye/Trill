@@ -1,4 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
+import { Alert02Icon } from "@hugeicons/core-free-icons";
+import { Icon } from "./Icon";
 import s from "./Field.module.css";
 
 type Props = Omit<ComponentProps<"input">, "id"> & {
@@ -47,7 +49,8 @@ export function TextField({ id, label, hint, error, note, className, children, .
       )}
       {noteId && (
         <p className={s.note} id={noteId}>
-          {note}
+          <Icon icon={Alert02Icon} size={16} strokeWidth={2} className={s.noteIcon} />
+          <span>{note}</span>
         </p>
       )}
       {children}

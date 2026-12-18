@@ -12,6 +12,7 @@ export function EditDialog({
   title,
   text,
   saveLabel = "Save",
+  busyLabel = "Saving…",
   busy = false,
   error = null,
   extra,
@@ -22,6 +23,7 @@ export function EditDialog({
   title: string;
   text?: string;
   saveLabel?: string;
+  busyLabel?: string;
   busy?: boolean;
   /** A problem saving (not a field's own error, which goes under the field). */
   error?: string | null;
@@ -103,7 +105,7 @@ export function EditDialog({
             Cancel
           </button>
           <button type="submit" className={s.confirm} disabled={busy}>
-            {busy ? "Saving…" : saveLabel}
+            {busy ? busyLabel : saveLabel}
           </button>
         </div>
       </form>

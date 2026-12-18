@@ -132,6 +132,12 @@
     transform 160ms ease-out;
 }
 
+.chooseLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 .choose:hover,
 .primary:hover {
   background: var(--trill-cyan-hover);

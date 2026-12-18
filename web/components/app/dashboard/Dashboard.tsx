@@ -3,14 +3,15 @@ import type { CSSProperties } from "react";
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { ExecutionCard } from "@/components/app-shell/Execution";
 import { PageTitle } from "@/components/app-shell/PageHeader";
-import { AccountCard, AccountRows, IDLE_EXPLAINER } from "@/components/app/accounts/AccountViews";
+import { AccountCard, AccountRows, idleExplainer } from "@/components/app/accounts/AccountViews";
 import { ConnectionWatcher } from "@/components/app/accounts/ConnectionWatcher";
 import { NewSignalPlate } from "@/components/app/signals/NewSignalPlate";
+import { TrialEnded } from "@/components/app/signals/TrialEnded";
 import { SignalList, SignalTable } from "@/components/app/signals/SignalLists";
 import { Icon } from "@/components/ui/Icon";
 import { accountsSummary } from "@/lib/app-data/derive";
 import { toSignalRow } from "@/lib/app-data/rows";
-import type { AccountView, AppData } from "@/lib/app-data/types";
+import type { AccountView, AppData, PlanUsage } from "@/lib/app-data/types";
 import { ROUTES } from "@/lib/routes";
 import { PlanCard, planUsageLine } from "./PlanCard";
 import s from "./Dashboard.module.css";
@@ -28,7 +29,7 @@ export function accountGridStyle(count: number): CSSProperties {
   return { "--cols": wide, "--cols-md": Math.min(Math.max(count, 1), 2) } as CSSProperties;
 }
 
-export function AccountsBlock({ accounts }: { accounts: readonly AccountView[] }) {
+export function AccountsBlock({ accounts, plan }: { accounts: readonly AccountView[]; plan: PlanUsage }) {
   return (
     <>
       <div className={s.accountCards} style={accountGridStyle(accounts.length)}>
@@ -40,7 +41,9 @@ export function AccountsBlock({ accounts }: { accounts: readonly AccountView[] }
         <AccountRows accounts={accounts} />
       </div>
       {/* One line under the block rather than a note in the idle card, so the cards end level. */}
-      {accounts.some((a) => a.account.status === "idle") && <p className={s.aside}>{IDLE_EXPLAINER}</p>}
+      {accounts.some((a) => a.account.status === "idle" && a.account.enabled) && (
+        <p className={s.aside}>{idleExplainer(plan)}</p>
+      )}
       {accounts
         .filter((a) => a.account.status === "connecting")
         .map((a) => (
@@ -64,6 +67,7 @@ export function Dashboard({ data }: { data: AppData }) {
           title="New signal"
           note={PLATE_NOTE}
           usage={planUsageLine(data.plan)}
+          blocked={data.plan.trial?.status === "ended" && <TrialEnded plan={data.plan} />}
         />
         <div className={s.side}>
           <ExecutionCard />
@@ -86,7 +90,7 @@ export function Dashboard({ data }: { data: AppData }) {
             </Link>
           </div>
         </div>
-        <AccountsBlock accounts={data.accounts} />
+        <AccountsBlock accounts={data.accounts} plan={data.plan} />
       </section>
 
       <section className={s.section} aria-labelledby="signals-title">

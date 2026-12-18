@@ -5,6 +5,7 @@ import { getExecutionPaused } from "@/lib/app-data/queries";
 import { BRAND_NAME } from "@/lib/brand";
 import { ROUTES } from "@/lib/routes";
 import { AccountMenu } from "./AccountMenu";
+import { ActivityPing } from "./ActivityPing";
 import { DesktopNav, DesktopNavLinks, TabBar, TabBarLinks } from "./AppNav";
 import { ExecutionPill, ExecutionProvider, PausedBanner } from "./Execution";
 import { PendingBackendProvider } from "./PendingBackend";
@@ -23,6 +24,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     // Started here, not awaited: the pause controls stream it in, so the shell never waits on it.
     <ExecutionProvider paused={getExecutionPaused()}>
       <PendingBackendProvider>
+        <ActivityPing />
         <div className={s.shell}>
           <a href="#main" className={s.skip}>
             Skip to content

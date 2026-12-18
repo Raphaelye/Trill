@@ -5,6 +5,7 @@ import { ConnectAccountForm } from "@/components/app/accounts/ConnectAccountForm
 import s from "@/components/app/dashboard/Dashboard.module.css";
 import { MASTER_PASSWORD_EXPLAINER, RISK_WARNING } from "@/components/app/dashboard/FirstRun";
 import { PlanCard } from "@/components/app/dashboard/PlanCard";
+import { TRIAL_ENDED, planAllows } from "@/lib/app-data/derive";
 import { getAppData } from "@/lib/app-data/queries";
 import { PLANS } from "@/lib/domain/plans";
 import { ROUTES } from "@/lib/routes";
@@ -14,12 +15,13 @@ export const metadata: Metadata = { title: "Connect account" };
 export default async function ConnectAccountPage() {
   await auth.protect();
   const data = await getAppData();
-  const plan = PLANS[data.plan.planId];
-  const limit = plan.limits.accounts;
-  const blocked =
-    limit !== "unlimited" && data.plan.accountsUsed >= limit
-      ? `${plan.name} allows ${limit} ${limit === 1 ? "account" : "accounts"}, and you have ${data.plan.accountsUsed}. Change plan or remove an account first.`
-      : null;
+  const { planId, accountsUsed, trial } = data.plan;
+  const limit = PLANS[planId].limits.accounts;
+  let blocked: string | null = null;
+  if (trial?.status === "ended") blocked = TRIAL_ENDED;
+  else if (limit !== "unlimited" && accountsUsed >= limit) {
+    blocked = `${planAllows(planId)}, and you have ${accountsUsed}. Change plan or remove an account first.`;
+  }
 
   return (
     <>

@@ -3,8 +3,10 @@ import {
   CONNECT_TIMEOUT_MS,
   REASON,
   START_GRACE_MS,
+  STOP_FIRST_MS,
   addStage,
   connectFailure,
+  passwordFailure,
   refusedTrill,
   decideStatus,
   errorCode,
@@ -43,14 +45,28 @@ describe("decideStatus", () => {
 
   it("counts a connection from before the latest deploy as not yet connected", () => {
     const restarted = decideStatus(
-      input({ connectionStatus: "CONNECTED", current: { deployedAt: ago(20_000), connectedAt: ago(3_600_000) } }),
+      input({ connectionStatus: "CONNECTED", current: { deployedAt: ago(START_GRACE_MS), connectedAt: ago(3_600_000) } }),
     );
     expect(restarted.justConnected).toBe(true);
   });
 
+  it("doesn't take the connection from before a restart for the new one", () => {
+    const stale = decideStatus(
+      input({ connectionStatus: "CONNECTED", current: { deployedAt: ago(START_GRACE_MS - 1000), connectedAt: ago(3_600_000) } }),
+    );
+    expect(stale).toMatchObject({ status: "connecting", justConnected: false, undeploy: false });
+  });
+
   it("stops an account that never connects, so it neither bills nor keeps retrying the login", () => {
     const late = decideStatus(input({ current: { deployedAt: ago(CONNECT_TIMEOUT_MS + 1000) } }));
-    expect(late).toEqual({ status: "offline", reason: REASON.timedOut, justConnected: false, undeploy: true });
+    expect(late).toEqual({ status: "offline", reason: REASON.notStarted, justConnected: false, undeploy: true });
+  });
+
+  it("blames the broker only when MetaApi's terminal ran and couldn't reach it", () => {
+    const late = decideStatus(
+      input({ connectionStatus: "DISCONNECTED_FROM_BROKER", current: { deployedAt: ago(CONNECT_TIMEOUT_MS + 1000) } }),
+    );
+    expect(late).toMatchObject({ status: "offline", reason: REASON.timedOut, undeploy: true });
   });
 
   it("keeps running an account that lost its broker after connecting: MetaApi retries", () => {
@@ -73,7 +89,7 @@ describe("decideStatus", () => {
   it("reports an account MetaApi stopped by itself as offline, not idle", () => {
     // The first real connect (4 Dec): added, then stopped by MetaApi a minute later when its
     // balance ran out, before it ever reached the broker.
-    const beforeConnecting = decideStatus(input({ state: "UNDEPLOYED", current: { deployedAt: ago(61_000) } }));
+    const beforeConnecting = decideStatus(input({ state: "UNDEPLOYED", current: { deployedAt: ago(STOP_FIRST_MS + 1000) } }));
     expect(beforeConnecting).toEqual({ status: "offline", reason: REASON.stopped, justConnected: false, undeploy: false });
 
     const whileOnline = decideStatus(
@@ -83,8 +99,11 @@ describe("decideStatus", () => {
   });
 
   it("waits a moment for MetaApi to catch up when Trill has just started the account", () => {
-    const justStarted = decideStatus(input({ state: "UNDEPLOYED", current: { deployedAt: ago(START_GRACE_MS - 1000) } }));
-    expect(justStarted).toMatchObject({ status: "connecting", reason: null });
+    // A restart stops it first, so "stopping" and "stopped" are both on the way.
+    for (const state of ["UNDEPLOYING", "UNDEPLOYED"] as const) {
+      const justStarted = decideStatus(input({ state, current: { deployedAt: ago(STOP_FIRST_MS - 1000) } }));
+      expect(justStarted).toMatchObject({ status: "connecting", reason: null });
+    }
   });
 
   it("keeps idle while MetaApi still reports the account running after Trill stopped it", () => {
@@ -139,5 +158,18 @@ describe("MetaApi errors", () => {
   it("treats 401, 402 and 403 as MetaApi refusing Trill, not the trader's account", () => {
     expect([401, 402, 403].every(refusedTrill)).toBe(true);
     expect([400, 404, 429, 500].some(refusedTrill)).toBe(false);
+  });
+});
+
+describe("passwordFailure", () => {
+  it("talks about the password alone, and marks it as not worth repeating", () => {
+    const refused = passwordFailure(400, { details: "E_AUTH" }, null);
+    expect(refused).toMatchObject({ field: "password", permanent: true });
+    expect(refused.message).toMatch(/didn't accept this password/);
+  });
+
+  it("puts problems with other fields above the button, since only the password is there", () => {
+    expect(passwordFailure(400, { details: { code: "E_SRV_NOT_FOUND" } }, null).field).toBeNull();
+    expect(passwordFailure(202, null, null)).toMatchObject({ field: null, permanent: false, message: expect.stringMatching(/still checking/) });
   });
 });

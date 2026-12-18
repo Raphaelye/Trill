@@ -2,6 +2,7 @@ import type { AccountSnapshot, TradingAccount } from "@/lib/domain/accounts";
 import type { Direction } from "@/lib/domain/direction";
 import type { Execution } from "@/lib/domain/executions";
 import type { PlanId } from "@/lib/domain/plans";
+import type { TrialState } from "@/lib/domain/trial";
 import type { ParseResult, PriceLevels, Signal } from "@/lib/domain/signals";
 import type { Quote, SymbolSpec } from "@/lib/domain/symbols";
 
@@ -19,6 +20,8 @@ export interface AccountView {
   /** The account currency; empty until the account has reached its broker once. */
   currency: string;
   isDemo: boolean;
+  /** When the account was added, if it has never reached its broker; null once it has. */
+  neverConnectedSince: Date | null;
   /** Why the account is offline, in words for the trader. */
   statusReason: string | null;
   /** Open positions; null until read from MetaApi. */
@@ -47,9 +50,11 @@ export interface SignalView {
 
 export interface PlanUsage {
   planId: PlanId;
-  /** Signals started in the plan's current period (this week for Free and Pro, today for Premium). */
+  /** Signals started in the plan's current period (the trial, this week on Pro, today on Premium). */
   signalsUsed: number;
   accountsUsed: number;
+  /** Where the free trial stands; null on a paid plan. */
+  trial: TrialState | null;
 }
 
 export interface AppData {

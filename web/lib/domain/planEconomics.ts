@@ -46,18 +46,18 @@ export const COST_ASSUMPTIONS = {
 /** The heavy customer every plan is checked against. */
 export const HEAVY_USE = {
   tradingDaysPerMonth: 22,
-  /** Separate trading sessions a day (London and New York, say); each restarts idle accounts. */
-  sessionsPerDay: 2,
   /** Smallest acceptable gross margin after MetaApi, screenshot reading and card fees. */
   minGrossMargin: 0.3,
-  /** Most one free customer may cost us in a month. */
-  maxFreeCustomerUsd: 3,
+  /** Most one free trial may cost us, all in. */
+  maxTrialUsd: 5,
 } as const;
 
 /** Product rules from plans.ts, passed in so this file needs no runtime import. */
 export interface PricingRules {
   monthsChargedPerYear: number;
-  idleDisconnectHours: number;
+  trialDays: number;
+  /** Hours a week that trading-week accounts are stopped (hosting.ts). */
+  weekendStoppedHours: number;
 }
 
 /** Monthly figures, USD, for one heavy customer with one connected account. */
@@ -67,7 +67,7 @@ export interface PlanCheck {
   metaapi: number;
   parsing: number;
   paymentFees: number;
-  /** Share of revenue left after costs. NaN for a free plan. */
+  /** Share of revenue left after costs. NaN for the free trial. */
   margin: number;
   ok: boolean;
   /** Why the check failed, or a note when it was skipped. */
@@ -85,33 +85,54 @@ function signalsPerMonth(plan: Plan): number {
   return signals;
 }
 
-/** One account's MetaApi hosting for a month: hours deployed, deployments, hours idle. */
-function metaapiPerAccount(plan: Plan, signals: number, rules: PricingRules): number {
+function hostingUsd(hours: number, starts: number, idleHours: number): number {
   const {
     metaapiDeployedUsdPerHour, metaapiPerDeploymentUsd, metaapiUndeployedUsdPerHour,
   } = COST_ASSUMPTIONS;
-  // Always-on: deployed all month, one deployment. On-demand: at most one start per session,
-  // never more starts than allowed signals, each kept running for the idle window.
-  const starts = plan.connection === "always-on"
-    ? 1
-    : Math.min(HEAVY_USE.sessionsPerDay * HEAVY_USE.tradingDaysPerMonth, signals);
-  const hours = plan.connection === "always-on"
-    ? HOURS_PER_MONTH
-    : Math.min(starts * rules.idleDisconnectHours, HOURS_PER_MONTH);
-  return (
-    hours * metaapiDeployedUsdPerHour +
-    starts * metaapiPerDeploymentUsd +
-    (HOURS_PER_MONTH - hours) * metaapiUndeployedUsdPerHour
-  );
+  return hours * metaapiDeployedUsdPerHour + starts * metaapiPerDeploymentUsd + idleHours * metaapiUndeployedUsdPerHour;
+}
+
+/** One account's MetaApi hosting for a month: hours deployed, deployments, hours idle. */
+function metaapiPerAccount(plan: Plan, rules: PricingRules): number {
+  let starts: number;
+  let hours: number;
+  switch (plan.connection) {
+    case "always-on":
+      starts = 1;
+      hours = HOURS_PER_MONTH;
+      break;
+    case "trading-week":
+      // Every week of the month, as someone who uses Trill daily gets: one start on Sunday.
+      starts = WEEKS_PER_MONTH;
+      hours = HOURS_PER_MONTH - WEEKS_PER_MONTH * rules.weekendStoppedHours;
+      break;
+  }
+  return hostingUsd(hours, starts, HOURS_PER_MONTH - hours);
 }
 
 /**
- * Checks one plan for one billing interval. One connected account is the worst case:
+ * One whole free trial, once: adding the account, running it through the trial's market hours (with
+ * a weekend in it, so two starts) and reading every chart it allows. Nobody pays for it, so it only
+ * has to stay within its budget. Each swap to another account adds metaapiAddAccountUsd.
+ */
+export function checkTrial(plan: Plan, rules: PricingRules): PlanCheck {
+  const idle = rules.weekendStoppedHours;
+  const metaapi = COST_ASSUMPTIONS.metaapiAddAccountUsd + hostingUsd(rules.trialDays * 24 - idle, 2, idle);
+  const parsing = Number(plan.limits.signals) * COST_ASSUMPTIONS.parseUsdPerSignal;
+  const ok = metaapi + parsing <= HEAVY_USE.maxTrialUsd;
+  return {
+    interval: "month", revenue: 0, metaapi, parsing, paymentFees: 0, margin: NaN, ok,
+    note: ok ? undefined : `Costs more than the $${HEAVY_USE.maxTrialUsd} trial budget.`,
+  };
+}
+
+/**
+ * Checks one paid plan for one billing interval (the trial has checkTrial). One connected account is the worst case:
  * screenshot reading and the fixed card fee are per customer, so more accounts only spread them.
  */
 export function checkPlan(plan: Plan, interval: BillingInterval, rules: PricingRules): PlanCheck {
   const signals = signalsPerMonth(plan);
-  const metaapi = metaapiPerAccount(plan, signals, rules);
+  const metaapi = metaapiPerAccount(plan, rules);
   const parsing = signals * COST_ASSUMPTIONS.parseUsdPerSignal;
   const base = { interval, metaapi, parsing };
 
@@ -123,14 +144,6 @@ export function checkPlan(plan: Plan, interval: BillingInterval, rules: PricingR
   }
   if (plan.pricePerAccount === null) {
     return { ...base, revenue: 0, paymentFees: 0, margin: NaN, ok: true, note: "Price not set yet." };
-  }
-  if (plan.pricePerAccount === 0) {
-    const cost = metaapi + parsing;
-    const ok = cost <= HEAVY_USE.maxFreeCustomerUsd;
-    return {
-      ...base, revenue: 0, paymentFees: 0, margin: NaN, ok,
-      note: ok ? undefined : `Costs more than the $${HEAVY_USE.maxFreeCustomerUsd} free budget.`,
-    };
   }
 
   const chargesPerMonth = interval === "year" ? 1 / 12 : 1;

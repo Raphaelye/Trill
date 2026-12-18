@@ -6,8 +6,8 @@
 export type Platform = "mt4" | "mt5";
 
 /**
- * "idle": stopped on MetaApi to save cost (plans with on-demand connection, lib/domain/plans.ts).
- * It starts again when the user begins a signal, so it is not a problem state like "offline".
+ * "idle": stopped on MetaApi to save cost. Trill starts it again when its plan's hours or a signal
+ * call for it (hosting.ts), so it is not a problem state like "offline".
  */
 export type ConnectionStatus = "online" | "connecting" | "idle" | "offline" | "auth_failed";
 

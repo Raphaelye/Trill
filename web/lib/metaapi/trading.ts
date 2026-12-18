@@ -99,6 +99,19 @@ export async function readDeals(target: TradingTarget, from: Date, to: Date): Pr
   return list<MetaDeal>(await read(target, `/history-deals/time/${from.toISOString()}/${to.toISOString()}`));
 }
 
+/**
+ * Every deal of one position, opening and closing ones together, oldest first. In MetaTrader 5 a
+ * position's ID is the ticket of the order that opened it (seen on Exness, 2026-12-18).
+ */
+export async function readPositionDeals(target: TradingTarget, positionId: string): Promise<MetaDeal[]> {
+  return list<MetaDeal>(await read(target, `/history-deals/position/${encodeURIComponent(positionId)}`));
+}
+
+/** An order that is no longer pending (filled, cancelled, expired…), by its ticket; null while it is still pending. */
+export async function readHistoryOrder(target: TradingTarget, ticket: string): Promise<MetaOrder | null> {
+  return list<MetaOrder>(await read(target, `/history-orders/ticket/${encodeURIComponent(ticket)}`))[0] ?? null;
+}
+
 export async function readPosition(target: TradingTarget, id: string): Promise<MetaPosition | null> {
   return readOrNull<MetaPosition>(target, `/positions/${encodeURIComponent(id)}`);
 }

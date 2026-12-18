@@ -94,12 +94,14 @@
 }
 
 /*
- * Allowed but unusual: a neutral box with a marker, so it reads as a heads-up, not as the red of
- * a value that needs changing.
+ * Allowed but unusual: a neutral box with a warning sign, so it reads as a heads-up, not as the red
+ * text of a value that needs changing.
  */
 .note {
-  position: relative;
-  padding: 10px 14px 10px 32px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px 10px 12px;
   border-radius: 14px;
   background: var(--trill-field);
   color: var(--trill-ink);
@@ -107,13 +109,9 @@
   line-height: 1.45;
 }
 
-.note::before {
-  content: "";
-  position: absolute;
-  top: 16px;
-  left: 14px;
-  width: 8px;
-  height: 8px;
-  border-radius: 999px;
-  background: var(--trill-stop);
+/* Centred on the first line (14px × 1.45 ≈ 20px). */
+.noteIcon {
+  flex: none;
+  margin-top: 2px;
+  color: var(--trill-stop);
 }

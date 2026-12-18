@@ -6,20 +6,18 @@
  *
  * Reads prices and limits from lib/domain/plans.ts and the cost assumptions from
  * lib/domain/planEconomics.ts, prints one row per plan and billing interval, and exits with
- * code 1 when a paid plan's margin falls below the floor or Free costs more than its budget.
+ * code 1 when a paid plan's margin falls below the floor or a free trial costs more than its budget.
  * Node 24 runs the .ts files directly by stripping their types.
  */
-import {
-  IDLE_DISCONNECT_HOURS,
-  MONTHS_CHARGED_PER_YEAR,
-  PLAN_IDS,
-  PLANS,
-} from "../lib/domain/plans.ts";
-import { COST_ASSUMPTIONS, HEAVY_USE, checkPlan } from "../lib/domain/planEconomics.ts";
+import { MONTHS_CHARGED_PER_YEAR, PLAN_IDS, PLANS } from "../lib/domain/plans.ts";
+import { WARM_UP_HOURS, WEEKEND_HOURS } from "../lib/domain/hosting.ts";
+import { COST_ASSUMPTIONS, HEAVY_USE, checkPlan, checkTrial } from "../lib/domain/planEconomics.ts";
+import { TRIAL_DAYS } from "../lib/domain/trial.ts";
 
 const rules = {
   monthsChargedPerYear: MONTHS_CHARGED_PER_YEAR,
-  idleDisconnectHours: IDLE_DISCONNECT_HOURS,
+  trialDays: TRIAL_DAYS,
+  weekendStoppedHours: WEEKEND_HOURS - WARM_UP_HOURS,
 };
 
 const usd = (value) => `$${value.toFixed(2)}`;
@@ -28,12 +26,12 @@ const percent = (value) => (Number.isNaN(value) ? "-" : `${Math.round(value * 10
 const rows = [];
 for (const id of PLAN_IDS) {
   const plan = PLANS[id];
-  const intervals = plan.pricePerAccount ? ["month", "year"] : ["month"];
+  const intervals = id === "trial" ? ["once"] : ["month", "year"];
   for (const interval of intervals) {
-    const check = checkPlan(plan, interval, rules);
+    const check = interval === "once" ? checkTrial(plan, rules) : checkPlan(plan, interval, rules);
     rows.push({
       plan: plan.name,
-      billing: plan.pricePerAccount ? `${interval}ly` : "-",
+      billing: interval === "once" ? `${TRIAL_DAYS} days` : `${interval}ly`,
       revenue: usd(check.revenue),
       metaapi: usd(check.metaapi),
       parsing: usd(check.parsing),
@@ -46,8 +44,8 @@ for (const id of PLAN_IDS) {
 }
 
 console.log(
-  `One heavy customer, one account, per month: ${HEAVY_USE.sessionsPerDay} sessions a day, ` +
-    `${HEAVY_USE.tradingDaysPerMonth} trading days, signals at the plan limit.`,
+  `One heavy customer, one account: paid plans per month (${HEAVY_USE.tradingDaysPerMonth} trading days), ` +
+    `the free trial once and all in. Signals at the plan limit.`,
 );
 const rate = (value) => `$${value.toFixed(4)}`;
 console.log(
@@ -56,12 +54,12 @@ console.log(
     `${rate(COST_ASSUMPTIONS.metaapiUndeployedUsdPerHour)}/h idle; ` +
     `${usd(COST_ASSUMPTIONS.parseUsdPerSignal)} per screenshot, ` +
     `card fees ${COST_ASSUMPTIONS.paymentFeeRate * 100}% + ${usd(COST_ASSUMPTIONS.paymentFeeFixedUsd)}. ` +
-    `Floor: ${HEAVY_USE.minGrossMargin * 100}% margin, Free under ${usd(HEAVY_USE.maxFreeCustomerUsd)}.`,
+    `Floor: ${HEAVY_USE.minGrossMargin * 100}% margin, a trial under ${usd(HEAVY_USE.maxTrialUsd)}.`,
 );
 console.table(rows);
 console.log(
-  `Not in the table: ${usd(COST_ASSUMPTIONS.metaapiAddAccountUsd)} once for each new account ` +
-    `added to MetaApi, so a new customer's first month costs that much more.`,
+  `Not in the paid rows: ${usd(COST_ASSUMPTIONS.metaapiAddAccountUsd)} once for each new account added ` +
+    `to MetaApi. The trial's row includes one; each swap to another account costs that again.`,
 );
 
 if (rows.some((row) => row.result === "FAIL")) {

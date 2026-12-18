@@ -1,0 +1,74 @@
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.views {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--trill-white);
+}
+
+.view {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--trill-meta);
+  font-size: 15px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color 160ms ease-out,
+    color 160ms ease-out;
+}
+
+.view:hover {
+  color: var(--trill-ink);
+}
+
+.view[aria-current="page"] {
+  background: var(--trill-silver);
+  color: var(--trill-ink);
+}
+
+.view:focus-visible {
+  outline: 2px solid var(--trill-focus);
+  outline-offset: 2px;
+}
+
+/* Cyan, as the user set it on the canvas (2026-12-18); ink text keeps it readable at 12px. */
+.badge {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--trill-cyan);
+  color: var(--trill-ink);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+/* Phones: under the title, the full width, the two views in equal parts. */
+@media (max-width: 899px) {
+  .head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .views {
+    width: 100%;
+  }
+
+  .view {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}
