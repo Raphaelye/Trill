@@ -66,8 +66,9 @@ Each user signs up, connects and manages only their own accounts.
 
 - Add an account: label, MT platform (MT4/MT5), login, broker server, password.
 - Password is sent to MetaApi's provisioning API; we store only the MetaApi account ID and non-secret metadata.
-- Account list shows label, broker, platform, balance, equity, currency, and connection status (Online, Connecting, Idle, Offline, Auth failed). Idle means the account was stopped on MetaApi to save cost (Section 16) and starts again when the user begins a signal; it is not an error.
+- Account list shows label, broker, platform, balance, equity, currency, and connection status (Online, Connecting, Idle, Offline, Auth failed). Idle means the account was stopped on MetaApi to save cost (Section 16) and starts again with its plan's hours or when the user begins a signal; it is not an error.
 - Edit label, risk settings and symbol mapping.
+- Reconnect an account with a new master password after it was changed at the broker. The password goes to MetaApi only, and the account restarts with it; its risk settings, symbol map and history stay. It waits while an order is on its way to that account.
 - Enable or disable an account (disabled accounts are never offered for execution).
 - Delete account (removes it from MetaApi and our records; history is retained but anonymised to the account label).
 - Onboarding copy must state that the **master (trading) password** is required, not the investor password, and explain why.
@@ -146,6 +147,14 @@ Clicking Execute opens a compact dialog showing the four things most likely to b
 - Per-account result table with retry for retryable failures.
 - History page listing signals with image thumbnail, symbol, direction, values, accounts used, and outcome per account.
 - Signal detail page showing original image, raw parse versus final values (so edits are visible), and the execution log.
+- Trade analytics (Premium only; reworked 17 December 2026 into a trading journal; designed, not built). It covers closed trades that Trill placed, and shows:
+  - Total R, with a running total trade by trade, trades won, average win, loss and trade, and the biggest drop from a high.
+  - Risk per trade: the average, the largest and what is at risk now, for each account against its setting.
+  - Planned R:R against actual, and whether the take profit, the stop loss or the trader closed each trade.
+  - Results by symbol, direction, day and account.
+  - Every closed trade, with its levels, its result on each account and the trader's own note.
+
+  R is a trade's result after commission and swap, divided by the money risked on it. A trade taken on several accounts counts once, at their average. Demo accounts are never added to live ones. Results come from the broker's deal history through MetaApi, matched to Trill's order by position ID (checked on a real MT5 demo account, 17 December 2026); Trill has to start saving them, and the account balance when each order is placed. It doesn't rate signals before they are traded (Section 3, Non-goals). Execution history itself is on every plan.
 
 ### 6.11 Safety controls (MVP)
 
@@ -285,7 +294,7 @@ Every account is evaluated twice: at preview (so the user sees reasons before cl
 - **Storage:** S3-compatible bucket for images with private access via signed URLs.
 - **Parsing:** OpenAI vision model call with a strict JSON schema.
 - **Broker connectivity:** MetaApi (cloud MT4/MT5).
-- **Secrets and config:** managed secrets store; no broker passwords stored by us.
+- **Secrets and config:** managed secrets store; no broker passwords stored by us, or written to any log (Next.js prints server action arguments in development, so that is switched off).
 - **Observability:** structured logs, error tracking, per-execution tracing.
 
 ## 12. Security and privacy
@@ -334,8 +343,12 @@ Every account is evaluated twice: at preview (so the user sees reasons before cl
 - **MetaApi rates (billing page, 3 December 2026; cloud-g2, High reliability, the only option on cloud-g2):** $0.0127575 an hour while an account is deployed, plus $0.076545 each time it is deployed. They also charge $0.001063125 an hour while an account is added but not deployed, and $2.12625 once for each new account added; adding the same account again later is charged at most once a month. An account deployed all month costs about $9.39. MetaApi support confirmed the deployment charge comes on top of the hours, and quoted prices 1–6% lower, excluding VAT; the cost model keeps the billing page's figures.
 - **Failed adds:** $0.105 each when an add is tried again after a permanent error, such as a wrong password or an unknown server. Trill never retries those automatically; it stops the account and asks the trader to re-enter their login.
 - **API usage:** the MetaApi API itself is free. Its requests use rate-limit credits, not money (5,000 credits per account every 10 seconds; one signal uses about 170 per account). CopyFactory, MetaStats and the risk-management API cost extra and aren't used.
-- **Idle-account policy (decided 26 November 2026):** MetaApi bills an account mostly while it is deployed, plus a charge each time it starts. On Free and Pro, accounts start when the user begins a signal (at most one start per allowed signal) and stop after 6 idle hours. Premium keeps accounts deployed so Execute never waits.
-- **Pricing check:** `npm run check:pricing` in `web/` costs one heavy customer per plan (2 trading sessions a day, 22 trading days, signals at the plan limit, one account) and fails if a paid plan's margin drops below 30% or a free customer costs more than $3 a month. It uses the MetaApi rates above and $0.01 per screenshot read (measured 1 December 2026 at $0.003–0.005, doubled for retries). On 3 December 2026 every plan passed: Free $2.81 a month, Pro 50% (44% yearly), Premium 70% (67% yearly).
+- **When accounts run (decided 16 December 2026, replacing the policy of 26 November):** starting an account on MetaApi took from 77 seconds to 10 minutes when measured, and one start never finished, so a trader who waits for a start can miss the price. A start also costs as much as 6 hours of running.
+  - **Pro:** accounts run while markets are open, from an hour before they open on Sunday (17:00 New York time) until they close on Friday (17:00). They stop after 3 trading days in which the trader didn't use Trill, and start again when the trader comes back.
+  - **Premium:** accounts run all the time, weekends included.
+  - **Free trial:** the same hours as Pro. When the trial ends, its account is stopped and isn't started again until the user is on a paid plan. After 14 days without one, Trill removes it from MetaApi and from the user's accounts; signal history stays. A trial account that never connects is removed the same way 14 days after it was added, since its trial never starts.
+  - **Every plan:** beginning a signal starts any account that isn't running (a weekend crypto trade, say) and keeps it up for 6 hours. An account is never stopped while one of its orders is on its way. The server looks after accounts every 5 minutes whether or not anyone has Trill open, and retries a start that hung up to 2 more times.
+- **Pricing check:** `npm run check:pricing` in `web/` costs one heavy customer per plan (22 trading days, signals at the plan limit, one account) and fails if a paid plan's margin drops below 30% or a free trial costs more than $5 in all. It uses the MetaApi rates above and $0.01 per screenshot read (measured 1 December 2026 at $0.003–0.005, doubled for retries). On 16 December 2026 every plan passed: free trial $4.07 once, including the $2.13 MetaApi charges for a new account ($2.13 more for each other account the trial connects, up to 2), Pro 50% (43% yearly), Premium 70% (67% yearly).
 
 ## 17. Risks and mitigations
 
@@ -380,7 +393,7 @@ Screens to design first:
 2. Default selection: decided, no account is pre-selected; the user selects the accounts to execute on.
 3. Pending orders (limit/stop) in MVP: decided. Far from the current price, a limit order is used; close to it, the user picks Market or Limit.
 4. Remember last account selection between signals? Decided: no.
-5. Pricing model: decided, tiered and priced per connected account (updated 26 November 2026). Free: 1 account, 3 signals per week. Pro: $19 per account a month, up to 10 accounts, up to 20 signals per week. Premium: $49 per account a month, unlimited accounts, 10 signals a day (fair use), accounts stay connected. Yearly billing charges 10 months for 12. MetaApi's real rates replaced the placeholder on 3 December 2026 and every plan still clears its margin (Section 16).
+5. Pricing model: decided, tiered and priced per connected account (updated 16 December 2026). Free trial, which replaced the Free plan: 7 days, 1 account, 20 signals in total, no card. The 7 days start when the first account connects. One trial per person and per broker account: Trill keeps a one-way code of each account's server and login, so an account used before can't get another trial. A trial can connect up to 3 different accounts, one at a time. When it ends, new signals and account connections are off and the account is disconnected; orders already at the broker stay there. Pro: $19 per account a month, up to 10 accounts, up to 20 signals per week, accounts connected while markets are open (16 December 2026). Premium: $49 per account a month, unlimited accounts, 10 signals a day (fair use), accounts connected at weekends too, and trade analytics (17 December 2026; Section 6.10). Yearly billing charges 10 months for 12. MetaApi's real rates replaced the placeholder on 3 December 2026 and every plan still clears its margin (Section 16). An ended trial's account is kept for 14 days, in case the user chooses a plan, then removed. Still to do: taking payment. No provider is chosen: the business is registered in Nigeria and sells worldwide, and Paddle, Polar and Creem prohibit trading software (checked 16 December 2026).
 6. Decided: Product name: Trill. \
 Typogrphy: IBM Plex Sans \
 Color: Silver for Background, darker silver gradient to create polished interface. \
